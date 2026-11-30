@@ -18,6 +18,7 @@ class Android
 
   def process
     path = @context.output_folder
+    ensure_safe_output_path!(path)
     FileUtils.mkdir_p(path)
 
     create_project(path)
@@ -25,14 +26,24 @@ class Android
 
   def process_library
     path = @context.output_folder
+    ensure_safe_output_path!(path)
     FileUtils.mkdir_p(path)
 
     create_library_project(path)
   end
 
+  def ensure_safe_output_path!(path)
+    raise "Output path must not be a symlink: #{path}. Choose a new directory." if File.symlink?(path)
+    return unless File.exist?(path)
+
+    raise "Output path already exists and is not a directory: #{path}. Choose a new directory." unless File.directory?(path)
+    return if (Dir.children(path) - ['.git']).empty?
+
+    raise "Output directory is not empty: #{path}. Choose a new or empty directory."
+  end
+
   def sign_project(path)
     signing_dir = File.join(path, 'app', 'signing')
-    FileUtils.rm_rf(signing_dir)
     FileUtils.mkdir_p(signing_dir)
 
     generate_keystore(
