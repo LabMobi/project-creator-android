@@ -23,7 +23,6 @@ definitions:
   debug-emails: &debugEmails
     - lauris.kruusamae@lab.mobi
     - harri.kirik@lab.mobi
-    - siret.jorro@lab.mobi
   scripts:
     # Generate app with creator script
     - &stepRunCreatorScriptApp
