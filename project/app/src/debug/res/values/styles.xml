@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="AppTheme.Scrolls" parent="AppTheme">
+        <item name="colorPrimary">@color/scrolls_primary</item>
+        <item name="android:colorPrimary">@color/scrolls_primary</item>
+        <item name="colorAccent">@color/scrolls_primary</item>
+        <item name="android:colorAccent">@color/scrolls_primary</item>
+        <item name="android:windowBackground">@color/scrolls_background</item>
+        <item name="android:textColorPrimary">@color/scrolls_text_primary</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">@color/scrolls_background</item>
+        <item name="android:navigationBarColor">@color/scrolls_background</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/ScrollsDialogButton</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/ScrollsDialogButton</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/ScrollsDialogButton</item>
+    </style>
+
+    <style name="ScrollsDialogButton" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:textColor">@color/scrolls_primary</item>
+    </style>
+</resources>

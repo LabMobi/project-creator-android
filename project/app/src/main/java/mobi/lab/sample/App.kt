@@ -1,9 +1,7 @@
 package mobi.lab.sample
 
 import android.annotation.SuppressLint
-import android.app.ActivityManager
 import android.app.Application
-import android.os.Process
 import android.os.StrictMode
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
@@ -19,7 +17,6 @@ import mobi.lab.sample.domain.storage.SessionStorage
 import mobi.lab.sample.domain.usecases.auth.DeleteSessionUseCase
 import mobi.lab.sample.infrastructure.common.platform.AppEnvironment
 import mobi.lab.sample.infrastructure.common.platform.ImageLoader
-import mobi.lab.scrolls.LogPost
 import mobi.lab.scrolls.LogPostBuilder
 import mobi.lab.scrolls.LogPostImpl
 import timber.log.Timber
@@ -97,7 +94,6 @@ open class App : Application() {
             LogPostBuilder()
                 .setConfirmEnabled(true)
                 .setShowResultEnabled(true)
-                .addTags(LogPost.LOG_TAG_CRASH)
                 .launchActivity(applicationContext)
 
             // Call the system default handler
@@ -118,14 +114,7 @@ open class App : Application() {
         if (!isDebugBuild()) {
             return false
         }
-        for (inf in (getSystemService(ACTIVITY_SERVICE) as ActivityManager).runningAppProcesses) {
-            if (inf.pid == Process.myPid()) {
-                if (".LogPostProcess" == inf.processName) {
-                    return true
-                }
-            }
-        }
-        return false
+        return getProcessName().endsWith(LOG_POST_PROCESS_NAME)
     }
 
     private fun initStrictMode() {
@@ -145,5 +134,9 @@ open class App : Application() {
                     .build()
             )
         }
+    }
+
+    companion object {
+        private const val LOG_POST_PROCESS_NAME = ".LogPostProcess"
     }
 }
