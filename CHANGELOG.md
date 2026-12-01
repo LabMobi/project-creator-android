@@ -2,7 +2,7 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). This project does not use semantic versioning.
 
-## Unreleased
+## 02.12.2026
 
 ### Added
 
@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Added `DebugNavigation` via `BuildVariantModule` to register the `DebugScreen` destination only in debug builds.
 - Added `NavigatorTest` unit tests.
 - Added `AGENTS.md` files for both the template repository and generated Android projects.
+- Added debug-only `AppTheme.Scrolls` theme (`app/src/debug/res/values/styles.xml`) with legible dialog button styles and light system-bar icon styling for Scrolls viewer/post activities.
 
 ### Changed
 
@@ -20,13 +21,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Migrated the project template to a single-activity architecture (`MainActivity` handling AndroidX SplashScreen, edge-to-edge, and hosting `AppNavigation`).
 - Updated `LogoutMonitor` to emit reactive logout events that reset the Navigation 3 back stack to `AppRoute.Login`.
 - Updated Hilt, Compose BOM, Activity Compose, and Navigation dependencies.
+- Updated Scrolls to `2.1.1` (default `.zip` log compression, Android 15+ edge-to-edge `WindowInsets` & fallback `Toolbar`, `LogReaderActivity` scroll-to-top/bottom actions) and simplified `DevDebugNavigation` to use `LogViewBuilder().defaultLogs()`.
 
 ### Removed
 
 - Removed obsolete `ProjectCodeName-debug.keystore`, `ci/debug.keystore`, `ci/signing.keystore`, and root `google-services.json` duplicates.
-
 - Removed separate Activities (`SplashActivity`, `LoginActivity`, `demo.main.MainActivity`, `PrototypeActivity`, `DebugActivity`), `PrototypeViewModel`, and screen Fragments (`LoginFragment`, `MainFragment`).
 - Removed `BaseActivity`, `BaseFragment`, `BaseFragmentActivity`, `ViewBindingHolder`, `ViewModelExtensions`, `EdgeToEdgeUtil`, `viewBinding`, and unused XML layouts/menus/view dependencies.
+- Removed legacy Scrolls log post tag calls (removed in Scrolls `2.1.0`) and the separate `LogListActivity` debug launcher icon (Scrolls logs are opened from `DebugScreen`).
+
+### Fixed
+
+- Fixed `App.isLogPostProcess()` process-name detection to use `Application.getProcessName().endsWith(".LogPostProcess")` so `App.onCreate()` properly halts in the crash log-posting process.
 
 ## 09.04.2025
 

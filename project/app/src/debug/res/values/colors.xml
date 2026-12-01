@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="scrolls_primary">#FF006782</color>
+    <color name="scrolls_background">#FFFBFCFE</color>
+    <color name="scrolls_text_primary">#FF191C1D</color>
+</resources>

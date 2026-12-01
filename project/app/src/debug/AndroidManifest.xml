@@ -5,23 +5,14 @@
         <activity
             android:name="mobi.lab.scrolls.activity.LogListActivity"
             android:label="ProjectCodeName Logs"
-            android:taskAffinity="mobi.lab.sample.loglist"
-            android:theme="@style/AppTheme"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-        </activity>
+            android:theme="@style/AppTheme.Scrolls" />
         <activity
             android:name="mobi.lab.scrolls.activity.LogPostActivity"
             android:process=".LogPostProcess"
-            android:theme="@style/AppTheme"
-            android:exported="false" />
+            android:theme="@style/AppTheme.Scrolls" />
         <activity
             android:name="mobi.lab.scrolls.activity.LogReaderActivity"
-            android:theme="@style/AppTheme"
-            android:exported="false" />
+            android:theme="@style/AppTheme.Scrolls" />
 
         <provider
             android:name="mobi.lab.scrolls.ScrollsFileProvider"
@@ -30,8 +21,7 @@
             android:grantUriPermissions="true">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_provider_paths"/>
+                android:resource="@xml/file_provider_paths" />
         </provider>
     </application>
 </manifest>
-

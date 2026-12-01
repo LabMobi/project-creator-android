@@ -44,6 +44,7 @@ The app uses a **single Activity** (`mobi.lab.sample.MainActivity`) and **Jetpac
     ```
 - **Build-Variant Destinations (`common/debug/DebugNavigation.kt`, `di/BuildVariantModule.kt`)**:
   - Debug-only routes are registered via `DebugNavigation` bound in `src/debug/.../BuildVariantModule.kt` (`DevDebugNavigation`) and stubbed out in `src/release/.../BuildVariantModule.kt` (`ReleaseDebugNavigation`).
+  - Scrolls (`mobi.lab.scrolls:scrolls`) logs are opened from `DebugScreen` via `LogViewBuilder().defaultLogs()` (no separate launcher icon) and themed via debug-only `AppTheme.Scrolls` (`src/debug/res/values/styles.xml`) for dialog button contrast and edge-to-edge system-bar legibility.
 
 ## MVVM, RxJava, Events & Dialogs
 
