@@ -51,6 +51,12 @@ class LoginViewModel @Inject constructor(handle: SavedStateHandle, private val l
         }
     }
 
+    fun onErrorDismissed() {
+        _state.update { currentState ->
+            if (currentState is State.Error) State.Default else currentState
+        }
+    }
+
     private fun onLoginSuccess() {
         _state.value = State.Success
     }

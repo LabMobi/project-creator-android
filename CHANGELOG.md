@@ -2,6 +2,31 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). This project does not use semantic versioning.
 
+## 05.12.2026
+
+### Added
+
+- Added reusable Jetpack Compose `ConfirmationDialog` and `ProgressDialog` composables in `common/dialog/` styled with Material 3 `AlertDialogDefaults`, `LabTextButton`, and `AppTheme` / `LabTheme` with light and dark theme `@Preview`s.
+- Added an on-screen Log out button (`LabOutlinedButton`) and state-driven two-button logout confirmation dialog flow to `MainScreen` / `MainRoute` / `MainViewModel` (`showLogoutConfirmation`, `onLogoutConfirmed()`, `onLogoutDismissed()`), with unit test coverage in `MainViewModelTest`.
+
+### Changed
+
+- Migrated `LoginRoute` and `LoginScreen` from imperative `DialogFragment` / `DialogUtil` management to declarative Compose `ProgressDialog` and `ConfirmationDialog` driven directly by `LoginViewModel.state`, adding `LoginViewModel.onErrorDismissed()` and unit test coverage in `LoginViewModelTest`.
+- Switched `MainActivity` from `AppCompatActivity` to `ComponentActivity`.
+- Updated `AppTheme.Base` in `styles.xml` to `Theme.Material3.DayNight.NoActionBar`, kept debug `AppTheme.Scrolls` explicitly parented to `Theme.Material3.Light.NoActionBar`, and set `surfaceContainer` / `surfaceContainerHigh` colors in `AppTheme.kt` for consistent light and dark theme rendering.
+- Restricted the `MainScreen` toolbar overflow menu to debug builds only (containing the Debug menu entry until moved out of the toolbar in a follow-up change).
+- Updated `project/AGENTS.md` and `README.md` to document Compose state-driven dialogs, `ComponentActivity`, and Navigation 3 `DialogSceneStrategy` guidance.
+
+### Removed
+
+- Removed legacy `DialogFragment` and `EventBus` implementations (`ConfirmationDialogFragment`, `ProgressDialogFragment`, `ProgressDialogScreen`, `DialogEvent`, `DialogUtil`, `Bus`, `Event`, `DataEvent`).
+- Removed `org.greenrobot:eventbus` (including its ProGuard keep rules) and `androidx.fragment:fragment-ktx` dependencies.
+
+### Fixed
+
+- Fixed dark-mode dialog theming mismatch where XML `MaterialAlertDialogBuilder` dialogs rendered with light surfaces over dark Compose screens.
+- Fixed `LoginRoute` error dialog re-opening on configuration changes after dismissal, and prevented `ProgressDialog` dismissal from desynchronizing with `LoginViewModel.State.Progress`.
+
 ## 04.12.2026
 
 ### Added

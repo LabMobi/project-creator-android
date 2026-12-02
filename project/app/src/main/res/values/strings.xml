@@ -4,6 +4,9 @@
     <string name="notification_channel_name">Notifications</string>
     <string name="title_debug">Debug menu</string>
     <string name="title_log_out">Log out</string>
+    <string name="dialog_logout_title">Log out?</string>
+    <string name="dialog_logout_message">Are you sure you want to log out?</string>
+    <string name="button_cancel">Cancel</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
     <string name="error_no_network">Connection error. Please try again.</string>
 

@@ -114,6 +114,8 @@ private val LightColorScheme = lightColorScheme(
     onSurface = Grey10,
     surfaceVariant = GreyBlueVar90,
     onSurfaceVariant = GreyBlueVar30,
+    surfaceContainer = Grey99,
+    surfaceContainerHigh = Grey99,
     outline = GreyBlueVar50,
 )
 
@@ -140,6 +142,8 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = Grey90,
     surfaceVariant = GreyBlueVar30,
     onSurfaceVariant = GreyBlueVar80,
+    surfaceContainer = Grey10,
+    surfaceContainerHigh = Grey10,
     outline = GreyBlueVar50,
 )
 

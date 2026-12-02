@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="AppTheme.Scrolls" parent="AppTheme">
+    <style name="AppTheme.Scrolls" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/scrolls_primary</item>
         <item name="android:colorPrimary">@color/scrolls_primary</item>
         <item name="colorAccent">@color/scrolls_primary</item>

@@ -3,10 +3,10 @@ package mobi.lab.sample
 import android.content.Intent
 import android.os.Bundle
 import android.text.TextUtils
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,12 +20,9 @@ import javax.inject.Inject
 
 /**
  * Single Activity hosting the entire Compose UI and Navigation 3 back stack.
- *
- * Extends [AppCompatActivity] (a [androidx.fragment.app.FragmentActivity]) so the template's
- * [androidx.fragment.app.DialogFragment] examples continue to work via `supportFragmentManager`.
  */
 @AndroidEntryPoint
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
 
     @Inject lateinit var debugNavigation: DebugNavigation
 

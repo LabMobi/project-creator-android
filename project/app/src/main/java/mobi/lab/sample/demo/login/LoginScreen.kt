@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -26,14 +27,18 @@ import mobi.lab.components.compose.widget.button.LabButton
 import mobi.lab.components.compose.widget.textfield.LabTextField
 import mobi.lab.components.compose.widget.topappbar.LabTopAppBar
 import mobi.lab.sample.R
+import mobi.lab.sample.common.dialog.ConfirmationDialog
+import mobi.lab.sample.common.dialog.ProgressDialog
 import mobi.lab.sample.common.ui.AppTheme
+import mobi.lab.sample.common.util.formatErrorCode
 import mobi.lab.sample.domain.entities.ErrorCode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
     state: LoginViewModel.State,
-    onLoginClicked: (String, String) -> Unit
+    onLoginClicked: (String, String) -> Unit,
+    onErrorDismissed: () -> Unit,
 ) {
     AppTheme {
         var email by rememberSaveable { mutableStateOf("") }
@@ -42,6 +47,21 @@ fun LoginScreen(
         val isInvalidCredentials = state is LoginViewModel.State.Error && state.errorCode == ErrorCode.LOCAL_INVALID_CREDENTIALS
         val emailError = if (isInvalidCredentials && email.isEmpty()) stringResource(R.string.demo_text_required) else null
         val passwordError = if (isInvalidCredentials && password.isEmpty()) stringResource(R.string.demo_text_required) else null
+
+        if (state is LoginViewModel.State.Progress) {
+            ProgressDialog()
+        }
+
+        if (state is LoginViewModel.State.Error && state.errorCode != ErrorCode.LOCAL_INVALID_CREDENTIALS) {
+            val context = LocalContext.current
+            ConfirmationDialog(
+                title = stringResource(R.string.demo_title_error),
+                message = formatErrorCode(context, state.errorCode),
+                positiveButtonText = stringResource(android.R.string.ok),
+                onConfirm = onErrorDismissed,
+                onDismiss = onErrorDismissed,
+            )
+        }
 
         Scaffold(
             topBar = {
@@ -110,6 +130,7 @@ fun LoginScreen(
 private fun PreviewLoginScreen() {
     LoginScreen(
         state = LoginViewModel.State.Default,
-        onLoginClicked = { _, _ -> }
+        onLoginClicked = { _, _ -> },
+        onErrorDismissed = {},
     )
 }

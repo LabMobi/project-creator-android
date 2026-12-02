@@ -77,6 +77,9 @@ class LoginViewModelTest {
 
         advanceUntilIdle()
         assertEquals(LoginViewModel.State.Error(ErrorCode.UNKNOWN), viewModel.state.value)
+
+        viewModel.onErrorDismissed()
+        assertEquals(LoginViewModel.State.Default, viewModel.state.value)
     }
 
     @Test
