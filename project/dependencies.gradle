@@ -8,6 +8,7 @@ ext.libsHelper = [
         addUnitTestDependencies: { handler ->
             handler.testImplementation libs.test.junit
             handler.testImplementation libs.test.junit.kotlin
+            handler.testImplementation libs.test.kotlinx.coroutines
             handler.testImplementation libs.test.mockito.core
             // Mockito
             // https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3

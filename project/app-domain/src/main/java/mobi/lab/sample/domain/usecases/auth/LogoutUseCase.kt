@@ -1,10 +1,15 @@
 package mobi.lab.sample.domain.usecases.auth
 
 import dagger.Reusable
-import io.reactivex.rxjava3.core.Completable
+import kotlinx.coroutines.withContext
+import mobi.lab.sample.app.common.coroutines.DispatcherProvider
 import javax.inject.Inject
 
 @Reusable
-class LogoutUseCase @Inject constructor(private val deleteSessionUseCase: DeleteSessionUseCase) {
-    fun execute(): Completable = Completable.fromCallable { deleteSessionUseCase.execute() }
+class LogoutUseCase @Inject constructor(private val deleteSessionUseCase: DeleteSessionUseCase, private val dispatchers: DispatcherProvider) {
+    suspend fun execute() {
+        withContext(dispatchers.io) {
+            deleteSessionUseCase.execute()
+        }
+    }
 }

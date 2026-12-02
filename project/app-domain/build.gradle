@@ -50,9 +50,9 @@ dependencies {
     libsHelper.addDependencyInjectionDependencies(it)
 
     implementation libs.kotlin
+    implementation libs.kotlinx.coroutines.core
     coreLibraryDesugaring libs.jdk.desugar
 
-    implementation libs.rxjava
     implementation libs.timber
 
     implementation project(":app-common")

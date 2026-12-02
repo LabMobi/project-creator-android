@@ -22,10 +22,23 @@ android {
         targetSdkVersion(libs.versions.android.sdk.target.get())
         minSdkVersion(libs.versions.android.sdk.min.get())
     }
+
+    testOptions.unitTests.all {
+        testLogging {
+            events("passed", "skipped", "failed", "standardOut", "standardError")
+            // Always show output even if the result has not changed
+            outputs.upToDateWhen { false }
+            // Show standard stream outputs if used
+            showStandardStreams = true
+        }
+    }
 }
 
 dependencies {
+    libsHelper.addUnitTestDependencies(it)
+
     implementation libs.kotlin
+    implementation libs.kotlinx.coroutines.core
     coreLibraryDesugaring libs.jdk.desugar
 
     implementation libs.androidx.appcompat

@@ -13,7 +13,7 @@ class RetrofitFactory(private val errorTransformer: ErrorTransformer) {
         .validateEagerly(true)
         .baseUrl(baseUrl)
         .addConverterFactory(converterFactoryProvider.get())
-        .addCallAdapterFactory(RxErrorCallAdapterFactory.create(errorTransformer))
+        .addCallAdapterFactory(ErrorCallAdapterFactory.create(errorTransformer))
         .client(httpClient)
         .build()
 }

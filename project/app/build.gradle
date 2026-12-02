@@ -153,9 +153,9 @@ dependencies {
     implementation libs.firebase.analytics
     implementation libs.firebase.crashlytics
 
-    // RxJava
-    implementation libs.rxjava
-    implementation libs.rxjava.android
+    // Coroutines
+    implementation libs.kotlinx.coroutines.core
+    implementation libs.kotlinx.coroutines.android
 
     // Util
     implementation libs.scrolls

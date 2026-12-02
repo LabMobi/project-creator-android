@@ -19,7 +19,7 @@ import javax.inject.Singleton
         MapperModule::class,
         StorageModule::class,
         AppModule::class,
-        SchedulerModule::class,
+        CoroutinesModule::class,
         PlatformModule::class,
         /**
          * BuildVariantModule that can be overridden per build variant. No default implementation exists.

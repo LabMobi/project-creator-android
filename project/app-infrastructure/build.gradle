@@ -56,7 +56,7 @@ dependencies {
     coreLibraryDesugaring libs.jdk.desugar
 
     implementation libs.timber
-    implementation libs.rxjava
+    implementation libs.kotlinx.coroutines.core
     implementation libs.androidx.core
 
     // Json
@@ -67,7 +67,6 @@ dependencies {
 
     // Retrofit
     implementation libs.retrofit
-    implementation libs.retrofit.adapter.rxjava
     implementation libs.retrofit.converter.moshi
     implementation libs.okhttp.logging.interceptor
 
