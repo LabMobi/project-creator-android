@@ -16,7 +16,7 @@ There are 2 project templates available:
 ### Android project
 The Android project template uses a single-activity Jetpack Compose architecture with Jetpack Navigation 3, MVVM for UI, and Use Cases for business logic.
 
-View models are powered by Google's ViewModel and LiveData classes. Asynchronous communication between ViewModels, Use Cases, Gateways, and Retrofit endpoints uses Kotlin Coroutines (with structured concurrency, `DispatcherProvider`, `launchSafe`, and centralized `CoroutineErrorHandler`). An event bus is used for communication originating from `DialogFragment` dialogs.
+ViewModels expose immutable Kotlin `StateFlow` state (including `SavedStateHandle.getMutableStateFlow` for process-death persistence and state-backed one-off UI events with explicit consume callbacks), collected in Compose via `collectAsStateWithLifecycle()`. Asynchronous communication between ViewModels, Use Cases, Gateways, and Retrofit endpoints uses Kotlin Coroutines (with structured concurrency, `DispatcherProvider`, `launchSafe`, and centralized `CoroutineErrorHandler`). An event bus is used for communication originating from `DialogFragment` dialogs.
 
 Dependencies are injected with Hilt. Constructor injection (@Inject annotated constructors) is preferred where possible. See `di` packages in modules.
 
@@ -62,7 +62,7 @@ The same applies to making changes to existing features. Splitting by type is le
 - Login screen implementation with an example login use case
 - Main application screen with button to open app prototype (Figma)
 - Debug screen with buttons for viewing logs, creating crash and logging user out. Registered only in the `debug` build variant via `BuildVariantModule` (`DebugNavigation`) and accessible from the overflow menu in debug builds
-- MVVM library (`ObserveSingleEvent` helper for observing `SingleEvent` LiveData in Compose)
+- Unidirectional Data Flow (UDF) ViewModels backed by `StateFlow` (`collectAsStateWithLifecycle()`, `SavedStateHandle.getMutableStateFlow`, and state-backed one-off UI event consumption)
 - Kotlin Coroutines setup (`DispatcherProvider`, `suspendRunCatching`, `ViewModel.launchSafe`, `CoroutineErrorHandler`, and `@ApplicationScope`) with cancellation-safe error handling and automatic unauthorized session handling
 - Scrolls logging library
 - Firebase Analytics integration

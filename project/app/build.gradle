@@ -144,7 +144,6 @@ dependencies {
     implementation libs.kotlin
     implementation libs.kotlinx.serialization.core
     implementation libs.androidx.core
-    implementation libs.androidx.livedata
     implementation libs.androidx.viewmodel
     coreLibraryDesugaring libs.jdk.desugar
 
@@ -169,7 +168,6 @@ dependencies {
     implementation libs.material
 
     implementation libs.lab.components.compose
-    implementation libs.lab.mvvm
 
     // Navigation 3
     implementation libs.androidx.navigation3.runtime
@@ -185,7 +183,7 @@ dependencies {
     implementation libs.compose.material.icons.core
     implementation libs.compose.activity
     implementation libs.compose.viewmodel
-    implementation libs.compose.runtime.livedata
+    implementation libs.compose.lifecycle.runtime
     implementation libs.hilt.lifecycle.viewmodel.compose
     debugImplementation libs.compose.ui.tooling
 

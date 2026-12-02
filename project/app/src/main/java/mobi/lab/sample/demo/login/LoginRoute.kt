@@ -5,15 +5,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import mobi.lab.sample.R
 import mobi.lab.sample.common.dialog.ConfirmationDialogFragment
 import mobi.lab.sample.common.dialog.ProgressDialogFragment
-import mobi.lab.sample.common.ui.ObserveSingleEvent
 import mobi.lab.sample.common.util.DialogUtil
 import mobi.lab.sample.common.util.formatErrorCode
 import mobi.lab.sample.domain.entities.ErrorCode
@@ -36,36 +35,29 @@ fun LoginRoute(
     onOpenApplication: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.state.observeAsState(LoginViewModel.State.Default)
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val activity = LocalActivity.current as? FragmentActivity
 
-    ObserveSingleEvent(viewModel.action) { action ->
-        when (action) {
-            LoginViewModel.Action.OpenApplication -> {
-                if (activity != null) {
-                    hideProgress(activity)
-                }
-                onOpenApplication()
-            }
-        }
-    }
-
     LaunchedEffect(state, activity) {
-        if (activity == null) {
-            return@LaunchedEffect
-        }
         when (val currentState = state) {
             LoginViewModel.State.Default -> {
-                hideProgress(activity)
+                activity?.let(::hideProgress)
             }
             LoginViewModel.State.Progress -> {
-                showProgress(activity)
+                activity?.let(::showProgress)
             }
             is LoginViewModel.State.Error -> {
-                hideProgress(activity)
-                if (currentState.errorCode != ErrorCode.LOCAL_INVALID_CREDENTIALS) {
-                    showLoginError(activity, currentState.errorCode)
+                activity?.let {
+                    hideProgress(it)
+                    if (currentState.errorCode != ErrorCode.LOCAL_INVALID_CREDENTIALS) {
+                        showLoginError(it, currentState.errorCode)
+                    }
                 }
+            }
+            LoginViewModel.State.Success -> {
+                activity?.let(::hideProgress)
+                viewModel.onOpenApplicationHandled()
+                onOpenApplication()
             }
         }
     }

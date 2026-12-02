@@ -1,11 +1,12 @@
 package mobi.lab.sample.demo.main
 
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import mobi.lab.mvvm.SingleEvent
-import mobi.lab.mvvm.asLiveData
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import mobi.lab.sample.common.coroutines.launchSafe
 import mobi.lab.sample.domain.usecases.auth.LogoutUseCase
 import timber.log.Timber
@@ -14,18 +15,18 @@ import javax.inject.Inject
 @HiltViewModel
 class MainViewModel @Inject constructor(private val logoutUseCase: LogoutUseCase) : ViewModel() {
 
-    private val _action = MutableLiveData<SingleEvent<Action>>()
-    val action = _action.asLiveData()
+    private val _uiState = MutableStateFlow(UiState())
+    val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
     private var logoutJob: Job? = null
 
     fun onOpenPrototypeClicked() {
         // TODO add proper url here
-        _action.value = SingleEvent(Action.OpenWebLink("https://lab.mobi"))
+        _uiState.update { it.copy(pendingAction = Action.OpenWebLink("https://lab.mobi")) }
     }
 
     fun onDebugClicked() {
-        _action.value = SingleEvent(Action.OpenDebug)
+        _uiState.update { it.copy(pendingAction = Action.OpenDebug) }
     }
 
     fun onLogoutClicked() {
@@ -33,17 +34,23 @@ class MainViewModel @Inject constructor(private val logoutUseCase: LogoutUseCase
         logoutJob = launchSafe(
             onError = { error ->
                 Timber.e(error, "logout error")
-                _action.value = SingleEvent(Action.RestartApplication)
+                _uiState.update { it.copy(pendingAction = Action.RestartApplication) }
             },
         ) {
             logoutUseCase.execute()
-            _action.value = SingleEvent(Action.RestartApplication)
+            _uiState.update { it.copy(pendingAction = Action.RestartApplication) }
         }
     }
 
-    sealed class Action {
-        data class OpenWebLink(val url: String) : Action()
-        data object RestartApplication : Action()
-        data object OpenDebug : Action()
+    fun onActionHandled() {
+        _uiState.update { it.copy(pendingAction = null) }
+    }
+
+    data class UiState(val pendingAction: Action? = null)
+
+    sealed interface Action {
+        data class OpenWebLink(val url: String) : Action
+        data object RestartApplication : Action
+        data object OpenDebug : Action
     }
 }

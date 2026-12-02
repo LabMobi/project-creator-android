@@ -1,6 +1,5 @@
 package mobi.lab.sample.main
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.nhaarman.mockitokotlin2.whenever
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -15,11 +14,11 @@ import org.junit.Test
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
 
-    @get:Rule val instantExecutorRule = InstantTaskExecutorRule()
     @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
     @Mock private lateinit var useCase: LogoutUseCase
@@ -35,7 +34,19 @@ class MainViewModelTest {
     @Test
     fun open_link_when_open_prototype_is_clicked() {
         viewModel.onOpenPrototypeClicked()
-        assertEquals(MainViewModel.Action.OpenWebLink("https://lab.mobi"), viewModel.action.value!!.peekContent())
+        assertEquals(MainViewModel.Action.OpenWebLink("https://lab.mobi"), viewModel.uiState.value.pendingAction)
+
+        viewModel.onActionHandled()
+        assertNull(viewModel.uiState.value.pendingAction)
+    }
+
+    @Test
+    fun open_debug_when_debug_is_clicked() {
+        viewModel.onDebugClicked()
+        assertEquals(MainViewModel.Action.OpenDebug, viewModel.uiState.value.pendingAction)
+
+        viewModel.onActionHandled()
+        assertNull(viewModel.uiState.value.pendingAction)
     }
 
     @Test
@@ -43,7 +54,7 @@ class MainViewModelTest {
         whenever(useCase.execute()).thenReturn(Unit)
         viewModel.onLogoutClicked()
         advanceUntilIdle()
-        assertEquals(MainViewModel.Action.RestartApplication, viewModel.action.value!!.peekContent())
+        assertEquals(MainViewModel.Action.RestartApplication, viewModel.uiState.value.pendingAction)
     }
 
     @Test
@@ -51,6 +62,6 @@ class MainViewModelTest {
         whenever(useCase.execute()).thenAnswer { throw DomainException.unknown() }
         viewModel.onLogoutClicked()
         advanceUntilIdle()
-        assertEquals(MainViewModel.Action.RestartApplication, viewModel.action.value!!.peekContent())
+        assertEquals(MainViewModel.Action.RestartApplication, viewModel.uiState.value.pendingAction)
     }
 }

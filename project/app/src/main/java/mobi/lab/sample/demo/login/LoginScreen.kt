@@ -97,7 +97,7 @@ fun LoginScreen(
                         onClick = { onLoginClicked(email, password) },
                         text = stringResource(R.string.demo_title_login),
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = state !is LoginViewModel.State.Progress
+                        enabled = state !is LoginViewModel.State.Progress && state !is LoginViewModel.State.Success
                     )
                 }
             }

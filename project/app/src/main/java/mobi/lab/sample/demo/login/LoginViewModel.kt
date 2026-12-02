@@ -1,15 +1,16 @@
 package mobi.lab.sample.demo.login
 
 import android.os.Parcelable
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.parcelize.Parcelize
-import mobi.lab.mvvm.SingleEvent
-import mobi.lab.mvvm.asLiveData
 import mobi.lab.sample.common.coroutines.launchSafe
 import mobi.lab.sample.common.util.errorCode
 import mobi.lab.sample.domain.entities.ErrorCode
@@ -24,14 +25,11 @@ import kotlin.time.Duration.Companion.seconds
 @HiltViewModel
 class LoginViewModel @Inject constructor(handle: SavedStateHandle, private val loginUseCase: LoginUseCase) : ViewModel() {
 
-    private val _action = MutableLiveData<SingleEvent<Action>>()
-    val action = _action.asLiveData()
-
-    private val _state: MutableLiveData<State> = handle.getLiveData(
+    private val _state: MutableStateFlow<State> = handle.getMutableStateFlow(
         STATE_VIEW_MODEL_STATE,
         State.Default,
     )
-    val state = _state.asLiveData()
+    val state: StateFlow<State> = _state.asStateFlow()
 
     private var loginJob: Job? = null
 
@@ -47,8 +45,14 @@ class LoginViewModel @Inject constructor(handle: SavedStateHandle, private val l
         }
     }
 
+    fun onOpenApplicationHandled() {
+        _state.update { currentState ->
+            if (currentState is State.Success) State.Default else currentState
+        }
+    }
+
     private fun onLoginSuccess() {
-        _action.value = SingleEvent(Action.OpenApplication)
+        _state.value = State.Success
     }
 
     private fun onLoginError(error: Throwable) {
@@ -59,10 +63,7 @@ class LoginViewModel @Inject constructor(handle: SavedStateHandle, private val l
         @Parcelize data object Default : State()
         @Parcelize data object Progress : State()
         @Parcelize data class Error(val errorCode: ErrorCode) : State()
-    }
-
-    sealed class Action {
-        data object OpenApplication : Action()
+        @Parcelize data object Success : State()
     }
 
     companion object {

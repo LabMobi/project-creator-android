@@ -8,9 +8,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import mobi.lab.sample.common.debug.DebugNavigation
 import mobi.lab.sample.common.ui.AppTheme
@@ -32,9 +31,6 @@ class MainActivity : AppCompatActivity() {
 
     private val splashViewModel: SplashViewModel by viewModels()
 
-    private var startDestination by mutableStateOf<AppRoute?>(null)
-    private var freshAuthState by mutableStateOf<Boolean?>(null)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         enableEdgeToEdge()
@@ -54,27 +50,20 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        splashScreen.setKeepOnScreenCondition { startDestination == null }
-
-        splashViewModel.action.observe(this) { event ->
-            if (startDestination == null) {
-                val freshAction = event.getContentIfNotHandled()
-                if (freshAction != null) {
-                    freshAuthState = freshAction == SplashViewModel.Action.LaunchApplication
-                }
-                startDestination = when (event.peekContent()) {
-                    SplashViewModel.Action.LaunchApplication -> AppRoute.Main
-                    SplashViewModel.Action.LaunchLogin -> AppRoute.Login
-                }
-            }
+        splashScreen.setKeepOnScreenCondition {
+            splashViewModel.uiState.value is SplashViewModel.UiState.Loading
         }
 
         setContent {
             AppTheme {
-                startDestination?.let { initialRoute ->
+                val splashState by splashViewModel.uiState.collectAsStateWithLifecycle()
+                val state = splashState
+                if (state is SplashViewModel.UiState.Ready) {
+                    val startDestination = if (state.isAuthenticated) AppRoute.Main else AppRoute.Login
                     AppNavigation(
-                        startDestination = initialRoute,
-                        freshAuthState = freshAuthState,
+                        startDestination = startDestination,
+                        freshAuthState = if (state.isFreshAuthCheck) state.isAuthenticated else null,
+                        onFreshAuthStateConsumed = splashViewModel::onFreshAuthCheckConsumed,
                         debugNavigation = debugNavigation,
                     )
                 }

@@ -2,6 +2,19 @@
 
 This document describes the architecture, conventions, and verification workflow for `ProjectCodeName` (`mobi.lab.sample`).
 
+## General Guidelines
+
+- Be direct and objective; avoid flattery or superlatives.
+- Always base proposed or applied edits on the current state of files on disk—never assume prior content or re-introduce code that has since been removed.
+- Refer to official Android documentation for platform and Jetpack guidance.
+- Avoid magic numbers and strings by extracting recurring, meaningful, or spec-defined values (e.g., HTTP status codes) into descriptive constants or enums; keep self-explanatory one-off values inline.
+- Reduce nesting and avoid the arrow anti-pattern by using early returns and `continue`.
+- When fixing a bug in functionality that has tests (and writing a test is practical), write a failing test first, observe it fail, then implement the fix and verify it passes.
+- Keep all user-facing text in string resource files (`strings.xml`) so it is localizable (add to the default English resource file first; translations can follow later).
+- Declare all dependencies in `gradle/libs.versions.toml`.
+- When addressing code review feedback where the high-level advice is sound but specific implementation details or component constraints conflict or look unfeasible, discuss the approach with the user before making code changes.
+- **GitHub PR Summary**: Whenever an implementation task is finished, automatically provide a copy-pasteable GitHub PR summary inside a Markdown code block. When handling code review follow-ups, only provide an updated PR summary if the previous one is now inaccurate or outdated; otherwise omit it unless explicitly requested.
+
 ## Module Structure
 
 The project uses a 4-module Clean Architecture layout:
@@ -18,8 +31,8 @@ Keep dependencies flowing inward (`:app` → `:app-domain`, `:app-infrastructure
 The app uses a **single Activity** (`mobi.lab.sample.MainActivity`) and **Jetpack Navigation 3** (`androidx.navigation3`) with no screen Fragments:
 
 - **`MainActivity`** (`AppCompatActivity`):
-  - Installs AndroidX SplashScreen (`installSplashScreen()`) and keeps it on screen via `setKeepOnScreenCondition` until `SplashViewModel` resolves the initial session check (`AppRoute.Main` vs `AppRoute.Login`).
-  - Distinguishes a fresh session check (`event.getContentIfNotHandled()`) from a configuration-change replay (`event.peekContent()`) so process-death restoration reconciles any restored stack against fresh session validation while configuration changes preserve the active stack.
+  - Installs AndroidX SplashScreen (`installSplashScreen()`) and keeps it on screen via `setKeepOnScreenCondition` while `SplashViewModel.uiState` is `UiState.Loading`.
+  - Collects `SplashViewModel.uiState` via `collectAsStateWithLifecycle()` and distinguishes a fresh session check (`isFreshAuthCheck == true`, acknowledged via `onFreshAuthCheckConsumed()`) from a configuration-change replay (`isFreshAuthCheck == false`), so process-death restoration reconciles any restored stack against fresh session validation while configuration changes preserve the active stack.
   - Calls `enableEdgeToEdge()` once at Activity startup; Compose `Scaffold` / `LabTopAppBar` handle system insets.
   - Extends `AppCompatActivity` directly (no `BaseActivity` inheritance) so `supportFragmentManager` remains available for `DialogFragment` utilities.
 - **Type-Safe Routes (`navigation/AppRoute.kt`)**:
@@ -33,7 +46,7 @@ The app uses a **single Activity** (`mobi.lab.sample.MainActivity`) and **Jetpac
   - Uses `NavDisplay` with both `rememberSaveableStateHolderNavEntryDecorator()` and `rememberViewModelStoreNavEntryDecorator()` so every back-stack entry gets its own scoped `ViewModelStoreOwner`.
   - Reconciles fresh auth state and any pending `LogoutMonitor` logout synchronously before `NavDisplay` composes, and collects `LogoutMonitor.logoutPending` (acknowledged via `consumePendingLogout()`) so logouts triggered while no collector is active (e.g., during Activity recreation) are never lost.
 - **Route + Screen Split**:
-  - `*Route.kt` registers the `EntryProviderScope<NavKey>` extension (`loginEntry`, `mainEntry`), acquires the Hilt ViewModel via `hiltViewModel()`, observes one-off actions via `ObserveSingleEvent`, and handles platform/navigation side effects.
+  - `*Route.kt` registers the `EntryProviderScope<NavKey>` extension (`loginEntry`, `mainEntry`), acquires the Hilt ViewModel via `hiltViewModel()`, collects `StateFlow` state via `collectAsStateWithLifecycle()`, and handles platform/navigation side effects via `LaunchedEffect` + ViewModel consume callbacks.
   - `*Screen.kt` stays a pure, previewable `@Composable` taking state and callbacks.
 - **Passing Route Arguments to ViewModels**:
   - When a destination needs typed route arguments in its ViewModel, annotate the ViewModel with `@HiltViewModel(assistedFactory = MyViewModel.Factory::class)` and `@AssistedInject`, then instantiate it inside the route composable using:
@@ -48,8 +61,9 @@ The app uses a **single Activity** (`mobi.lab.sample.MainActivity`) and **Jetpac
 
 ## MVVM, Coroutines, Events & Dialogs
 
-- **ViewModels & Coroutines**:
-  - ViewModels expose `LiveData` state (using `SavedStateHandle` where state should survive process death) and `LiveData<SingleEvent<Action>>` (from `mobi.lab.mvvm`).
+- **ViewModels, `StateFlow` & Coroutines**:
+  - ViewModels expose immutable `StateFlow` state (`asStateFlow()`), using `SavedStateHandle.getMutableStateFlow(...)` where state should survive process death (e.g., `LoginViewModel`). Collect state in Compose with `collectAsStateWithLifecycle()` (`androidx.lifecycle:lifecycle-runtime-compose`).
+  - **One-Off UI Events as State**: Follow Google's recommended UDF pattern by modeling ViewModel-originated one-off actions (navigation, opening external links, dialogs) as part of UI state and acknowledging them with a ViewModel callback (`onActionHandled()`, `onOpenApplicationHandled()`, `onFreshAuthCheckConsumed()`, matching `LogoutMonitor.consumePendingLogout()`). For screens that can emit multiple concurrent events, scale to an immutable `List<UiEvent>` queue (`events.firstOrNull()` + `onEventHandled(id)`).
   - Launch ViewModel coroutines via `ViewModel.launchSafe(...)` (`common/coroutines/ViewModelCoroutines.kt`). It runs on `viewModelScope`, always rethrows `CancellationException`, lets fatal JVM `Error`s propagate, automatically triggers `LogoutMonitor.logout()` on `DomainException(ErrorCode.LOCAL_UNAUTHORIZED)` (pass `checkUnauthorized = false` for unauthenticated checks like `SplashViewModel`), and routes uncaught errors to `CoroutineErrorHandler`.
   - Track in-flight `Job`s (`loginJob?.cancel()`) when repeated user actions should replace an active request; `viewModelScope` handles cleanup on `onCleared()`.
 - **Main-Safe Use Cases & Dispatchers**:
@@ -59,19 +73,27 @@ The app uses a **single Activity** (`mobi.lab.sample.MainActivity`) and **Jetpac
   - Never use stdlib `runCatching` or `catch (e: Throwable)` inside suspending code without rethrowing `CancellationException`. Use `suspendRunCatching` (`app-common/.../coroutines/CoroutinesExt.kt`), which always rethrows `CancellationException` and only wraps `Exception`.
   - Retrofit `suspend` endpoints automatically transform HTTP and network failures into `DomainException` via `ErrorCallAdapterFactory` + `MyErrorTransformer`, while leaving `CancellationException` and explicit `Response<T>` endpoints untouched.
   - Unhandled coroutine exceptions are routed to `CoroutineErrorHandler` (configured in `App.onCreate()`: logs via Timber, reports non-fatal to Crashlytics, and fails fast in debug builds/tests). `App.initLogPostHandler()` wraps `Thread.setDefaultUncaughtExceptionHandler` so fatal crashes on any coroutine thread pool also trigger Scrolls log posting in debug builds.
-- **Observing `SingleEvent` in Compose**: Use `ObserveSingleEvent(viewModel.action) { ... }` (`common/ui/ObserveSingleEvent.kt`) rather than `observeAsState()` so rapid one-off events are consumed reliably and scoped to `LocalLifecycleOwner`.
 - **Dialogs & EventBus**: The template currently retains `DialogFragment` (`ConfirmationDialogFragment`, `ProgressDialogFragment`), `DialogUtil` (`FragmentActivity` overloads via `LocalActivity.current as? FragmentActivity`), and `EventBus` (`common/eventbus/Bus.kt`) for compatibility with existing team patterns.
-- **UI & Theming**: Wrap UI in `AppTheme` (`common/ui/AppTheme.kt`), which configures `LabTheme` (`mobi.lab.components.compose`) and Material 3 color schemes.
 
-## Verification & Code Quality
+## Compose UI Conventions
 
-Always run static analysis and tests after making changes:
+- **Theming**: Wrap UI in `AppTheme` (`common/ui/AppTheme.kt`), which configures `LabTheme` (`mobi.lab.components.compose`) and Material 3 color schemes. Reference colors, typography, and shared UI components via `LabTheme` / `AppTheme` rather than hardcoding styles directly in screen Composables.
+- **Scrollability**: Make new screens vertically scrollable unless the spec or design explicitly states otherwise (confirm if in doubt).
+- **Responsive Sizing**: When translating Figma specs into Compose, treat dimensions on text-bearing components (tabs, buttons, badges, cards) as minimum sizes (`heightIn(min = ...)`, `widthIn(min = ...)`, `IntrinsicSize.Min`, or `weight`) rather than rigid fixed sizes so layouts adapt to longer translations and larger system font scales. Confirm with the user if unsure whether a dimension must be exact.
+- **Custom Layouts**: Default to standard Compose layouts (`Column`, `Row`, `Box`) with standard modifiers. Consider a custom `Layout` only when you need exact measurement order, multi-element space negotiation, or space-budgeted anchoring.
+
+## Verification, Code Quality & Tooling
+
+Run static analysis and tests when finishing changes (skip during rapid debugging iterations or temporary debug logging, and run once the issue is solved):
 
 - **Code style & static analysis (ktlint + detekt):**
   ```bash
   ./gradlew checkCode
   ```
-  Note detekt rules in `config/detekt/detekt-config.yaml` (e.g., `BracesOnWhenStatements` requires consistent braces across all branches of a `when`, `BracesOnIfStatements` requires braces on multi-line `if`, `MaxLineLength = 150`).
+  - Do **not** run `ktlintFormat` without confirming with the user first (it can create broad diffs); fix violations individually or ask before formatting.
+  - If `checkCode` issues cannot be resolved within 2 iterations, stop retrying, finish remaining tasks, and report the unresolved linter errors to the user.
+  - Note detekt rules in `config/detekt/detekt-config.yaml` (`BracesOnWhenStatements` requires consistent braces across all branches of a `when`, `BracesOnIfStatements` requires braces on multi-line `if`, `MaxLineLength = 150`).
+  - **ktlint `standard:class-signature` hint**: If ktlint reports *"No whitespace expected between opening/last parenthesis"* or *"Single whitespace expected before parameter"* on a multi-line class constructor that fits within `MaxLineLength`, collapse the constructor parameters onto a single line.
 - **Unit tests (use `runTest`, `MainDispatcherRule`, and `TestDispatcherProvider` for coroutines):**
   ```bash
   ./gradlew :app-common:testDebugUnitTest :app-domain:testDebugUnitTest :app-infrastructure:testDebugUnitTest :app:testDebugUnitTest
@@ -81,3 +103,6 @@ Always run static analysis and tests after making changes:
   ./gradlew :app:buildAllDebug
   ./gradlew :app:buildAllRelease
   ```
+- **Windows Gradle hint**: If `.\gradlew checkCode` or `.\gradlew test` fails with `AndroidLocationsException` (when both `ANDROID_PREFS_ROOT` and `ANDROID_USER_HOME` are set), unset `ANDROID_PREFS_ROOT` for the session (`$env:ANDROID_PREFS_ROOT = $null; .\gradlew checkCode`).
+- **Git commands without pager hangs**: Always pass `--no-pager` (e.g., `git --no-pager diff`, `git --no-pager log -n 5`) or set `GIT_PAGER=cat` in non-interactive sessions so Git never hangs waiting for pager input.
+- **File encoding (UTF-8 without BOM)**: Always write files as UTF-8 without BOM. Prefer built-in file editing tools over raw PowerShell redirects (`>`, `Set-Content`, `Out-File`), since BOM bytes at the start of a `.kt` file can break Kotlin/Detekt annotation parsing on Windows.

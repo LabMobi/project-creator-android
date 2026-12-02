@@ -18,7 +18,6 @@ ext.libsHelper = [
                 transitive = false
             }
             handler.testImplementation libs.test.mockito.kotlin
-            handler.testImplementation libs.test.androidx.archtesting
         },
 
         addDependencyInjectionDependencies: { handler ->
