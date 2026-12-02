@@ -7,6 +7,8 @@ import com.nhaarman.mockitokotlin2.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import mobi.lab.sample.common.platform.LogoutMonitor
@@ -19,8 +21,8 @@ import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -108,7 +110,8 @@ class CoroutineErrorHandlingTest {
         advanceUntilIdle()
 
         assertEquals(1, capturedErrors.size)
-        assertSame(expected, capturedErrors.single())
+        val captured = assertIs<IllegalStateException>(capturedErrors.single())
+        assertEquals(expected.message, captured.message)
     }
 
     @Test
@@ -125,7 +128,51 @@ class CoroutineErrorHandlingTest {
         }
         advanceUntilIdle()
 
-        assertSame(expected, handledError)
+        val handled = assertIs<IllegalStateException>(handledError)
+        assertEquals(expected.message, handled.message)
+        assertNull(unhandledError)
+    }
+
+    @Test
+    fun launchSafe_handles_unauthorized_error_from_child_launch() = runTest {
+        var unhandledError: Throwable? = null
+        CoroutineErrorHandler.init { error -> unhandledError = error }
+        var receivedError: Throwable? = null
+
+        testViewModel.launchSafe(
+            onError = { receivedError = it },
+        ) {
+            launch {
+                throw DomainException(ErrorCode.LOCAL_UNAUTHORIZED)
+            }
+        }
+        advanceUntilIdle()
+
+        verify(deleteSessionUseCase).execute()
+        assertTrue(LogoutMonitor.logoutPending.value)
+        assertEquals(ErrorCode.LOCAL_UNAUTHORIZED, (receivedError as? DomainException)?.code)
+        assertNull(unhandledError)
+    }
+
+    @Test
+    fun launchSafe_handles_error_from_child_async() = runTest {
+        var unhandledError: Throwable? = null
+        CoroutineErrorHandler.init { error -> unhandledError = error }
+        var receivedError: Throwable? = null
+        val expected = IllegalStateException("async failure")
+
+        testViewModel.launchSafe(
+            onError = { receivedError = it },
+        ) {
+            val deferred = async<Unit> {
+                throw expected
+            }
+            deferred.await()
+        }
+        advanceUntilIdle()
+
+        val received = assertIs<IllegalStateException>(receivedError)
+        assertEquals(expected.message, received.message)
         assertNull(unhandledError)
     }
 }

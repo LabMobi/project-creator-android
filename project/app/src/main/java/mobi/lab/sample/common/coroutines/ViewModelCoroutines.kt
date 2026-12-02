@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import mobi.lab.sample.common.platform.LogoutMonitor
 import mobi.lab.sample.domain.entities.DomainException
@@ -20,10 +21,10 @@ import kotlin.coroutines.EmptyCoroutineContext
  * 2. Only catches [Exception] so fatal JVM [Error]s propagate immediately.
  * 3. Automatically triggers [LogoutMonitor.logout] on [ErrorCode.LOCAL_UNAUTHORIZED] unless
  *    [checkUnauthorized] is `false` (e.g. initial splash session check).
- * 4. Routes errors to [onError] when provided; otherwise rethrows so [CoroutineErrorHandler.exceptionHandler]
- *    records and handles the uncaught exception once.
+ * 4. Executes [block] inside [coroutineScope] so failures in child `launch` or `async` coroutines
+ *    are also routed through `checkUnauthorized` and [onError].
  * 5. Attaches [CoroutineErrorHandler.exceptionHandler] to the root launch so uncaught failures
- *    escaping child `launch` blocks or [onError] are also captured.
+ *    (when [onError] is omitted or throws) are recorded and handled once.
  *
  * Runs on [viewModelScope]'s default main dispatcher; rely on main-safe use cases rather than
  * overriding [context] with a background dispatcher when [onError] updates `LiveData` or UI state.
@@ -35,7 +36,7 @@ fun ViewModel.launchSafe(
     block: suspend CoroutineScope.() -> Unit,
 ): Job = viewModelScope.launch(CoroutineErrorHandler.exceptionHandler + context) {
     try {
-        block()
+        coroutineScope(block)
     } catch (error: CancellationException) {
         throw error
     } catch (error: DomainException) {
