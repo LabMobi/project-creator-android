@@ -2,6 +2,26 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). This project does not use semantic versioning.
 
+## 04.12.2026
+
+### Added
+
+- Added explicit `androidx.lifecycle:lifecycle-runtime-compose` dependency for lifecycle-aware `StateFlow` collection via `collectAsStateWithLifecycle()`.
+
+### Changed
+
+- Migrated ViewModel UI state and one-off UI events from `LiveData` / `SingleEvent` to Kotlin `StateFlow` following Google's recommended Unidirectional Data Flow (UDF) pattern (state + explicit consume callbacks, matching `LogoutMonitor`).
+- Migrated `SplashViewModel`, `MainActivity`, and `AppNavigation` to `StateFlow<UiState>` (`Loading` / `Ready(isAuthenticated, isFreshAuthCheck)` + `onFreshAuthCheckConsumed()`), driving `SplashScreen.setKeepOnScreenCondition` directly from `SplashViewModel.uiState`.
+- Migrated `LoginViewModel` to `SavedStateHandle.getMutableStateFlow(...)` with `State.Success` + `onOpenApplicationHandled()`, and updated `LoginRoute` / `LoginScreen` to collect state via `collectAsStateWithLifecycle()`.
+- Migrated `MainViewModel` and `MainRoute` to `StateFlow<UiState>` (`pendingAction` + `onActionHandled()`) collected via `collectAsStateWithLifecycle()`.
+- Simplified ViewModel unit tests (`LoginViewModelTest`, `MainViewModelTest`, `SplashViewModelTest`) to assert `StateFlow` values directly using a real `SavedStateHandle()` without `InstantTaskExecutorRule` or `Observer` mocks, and added coverage for state restoration and event consumption.
+- Updated `AGENTS.md`, `project/AGENTS.md`, `README.md`, and `project/README.md` to document `StateFlow`, `collectAsStateWithLifecycle()`, `SavedStateHandle.getMutableStateFlow`, and UI-events-as-state conventions.
+
+### Removed
+
+- Removed `LiveData` and `mobi.lab.mvvm` dependencies (`lifecycle-livedata-ktx`, `compose-runtime-livedata`, `mobi.lab.mvvm:mvvm`, and `androidx.arch.core:core-testing`).
+- Removed `ObserveSingleEvent.kt`.
+
 ## 03.12.2026
 
 ### Added

@@ -1,13 +1,8 @@
 package mobi.lab.sample.login
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.Observer
 import androidx.lifecycle.SavedStateHandle
 import com.nhaarman.mockitokotlin2.any
-import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
-import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -28,18 +23,14 @@ import org.junit.Test
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LoginViewModelTest {
 
-    @get:Rule val instantExecutorRule = InstantTaskExecutorRule()
     @get:Rule val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
-    @Mock lateinit var stateObserver: Observer<LoginViewModel.State>
     @Mock private lateinit var useCase: LoginUseCase
-    @Mock private lateinit var handle: SavedStateHandle
 
     private val deleteSessionUseCase: DeleteSessionUseCase = mock()
 
@@ -50,10 +41,8 @@ class LoginViewModelTest {
         MockitoAnnotations.openMocks(this)
         LogoutMonitor.init(deleteSessionUseCase)
         LogoutMonitor.reset()
-        whenever(handle.getLiveData<LoginViewModel.State>(eq(LoginViewModel.STATE_VIEW_MODEL_STATE), any()))
-            .thenReturn(MutableLiveData(LoginViewModel.State.Default))
 
-        viewModel = LoginViewModel(handle, useCase)
+        viewModel = LoginViewModel(SavedStateHandle(), useCase)
     }
 
     @After
@@ -62,42 +51,53 @@ class LoginViewModelTest {
     }
 
     @Test
-    fun open_app_when_login_is_successful() = runTest {
+    fun open_app_when_login_is_successful() = runTest(mainDispatcherRule.testDispatcher) {
         whenever(useCase.execute(any(), any())).thenReturn(Session("test"))
-        viewModel.state.observeForever(stateObserver)
+
+        assertEquals(LoginViewModel.State.Default, viewModel.state.value)
 
         viewModel.onLoginClicked("email", "password")
-        verify(stateObserver).onChanged(LoginViewModel.State.Default)
-        verify(stateObserver).onChanged(LoginViewModel.State.Progress)
+        assertEquals(LoginViewModel.State.Progress, viewModel.state.value)
 
         advanceUntilIdle()
+        assertEquals(LoginViewModel.State.Success, viewModel.state.value)
 
-        assertEquals(LoginViewModel.Action.OpenApplication, viewModel.action.value!!.peekContent())
+        viewModel.onOpenApplicationHandled()
+        assertEquals(LoginViewModel.State.Default, viewModel.state.value)
     }
 
     @Test
-    fun set_error_state_when_login_fails() = runTest {
+    fun set_error_state_when_login_fails() = runTest(mainDispatcherRule.testDispatcher) {
         whenever(useCase.execute(any(), any())).thenAnswer { throw DomainException.unknown() }
-        viewModel.state.observeForever(stateObserver)
+
+        assertEquals(LoginViewModel.State.Default, viewModel.state.value)
 
         viewModel.onLoginClicked("email", "password")
-        advanceUntilIdle()
+        assertEquals(LoginViewModel.State.Progress, viewModel.state.value)
 
-        assertNull(viewModel.action.value)
-        verify(stateObserver).onChanged(LoginViewModel.State.Default)
-        verify(stateObserver).onChanged(LoginViewModel.State.Progress)
-        verify(stateObserver).onChanged(LoginViewModel.State.Error(ErrorCode.UNKNOWN))
+        advanceUntilIdle()
+        assertEquals(LoginViewModel.State.Error(ErrorCode.UNKNOWN), viewModel.state.value)
     }
 
     @Test
-    fun triggers_logout_monitor_when_login_fails_with_unauthorized() = runTest {
+    fun triggers_logout_monitor_when_login_fails_with_unauthorized() = runTest(mainDispatcherRule.testDispatcher) {
         whenever(useCase.execute(any(), any())).thenAnswer { throw DomainException.unauthorized() }
-        viewModel.state.observeForever(stateObserver)
 
         viewModel.onLoginClicked("email", "password")
         advanceUntilIdle()
 
         assertTrue(LogoutMonitor.logoutPending.value)
-        verify(stateObserver).onChanged(LoginViewModel.State.Error(ErrorCode.LOCAL_UNAUTHORIZED))
+        assertEquals(LoginViewModel.State.Error(ErrorCode.LOCAL_UNAUTHORIZED), viewModel.state.value)
+    }
+
+    @Test
+    fun restores_state_from_saved_state_handle() {
+        val savedState = LoginViewModel.State.Error(ErrorCode.LOCAL_INVALID_CREDENTIALS)
+        val restoredViewModel = LoginViewModel(
+            SavedStateHandle(mapOf(LoginViewModel.STATE_VIEW_MODEL_STATE to savedState)),
+            useCase,
+        )
+
+        assertEquals(savedState, restoredViewModel.state.value)
     }
 }

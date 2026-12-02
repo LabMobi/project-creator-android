@@ -4,7 +4,7 @@ This repository contains the Ruby-based project bootstrapper and Android project
 
 ## Repository Layout
 
-- `project/` — Main Android application template (4-module Clean Architecture, single-activity Jetpack Compose + Jetpack Navigation 3, Hilt, Kotlin Coroutines, Firebase, Scrolls). See `project/AGENTS.md` for detailed app architecture guidelines.
+- `project/` — Main Android application template (4-module Clean Architecture, single-activity Jetpack Compose + Jetpack Navigation 3, `StateFlow` ViewModels, Hilt, Kotlin Coroutines, Firebase, Scrolls). See `project/AGENTS.md` for detailed app architecture guidelines.
 - `projectlib/` — Android library project template (library module + sample app).
 - `script.rb` & `lib/android.rb` — Capistrano/Ruby generator script that copies a template and substitutes placeholders.
 - `ci/` — CI helper scripts (`run_app_creator.sh`, `run_lib_creator.sh`, `run_tests.sh`).
@@ -32,7 +32,15 @@ For those files it:
 1. Open `project/` (or `projectlib/`) in Android Studio to develop and test template changes directly — no manual signing or `google-services.json` edits are needed.
 2. Keep `project/AGENTS.md`, `project/README.md`, root `README.md`, and `CHANGELOG.md` updated whenever the template architecture, dependencies, or conventions change.
 3. Verify template builds from `project/`:
-   - `./gradlew checkCode` (ktlint + detekt across all modules)
+   - `./gradlew checkCode` (ktlint + detekt across all modules; do not run `ktlintFormat` without asking first)
    - `./gradlew :app-common:testDebugUnitTest :app-domain:testDebugUnitTest :app-infrastructure:testDebugUnitTest :app:testDebugUnitTest`
    - `./gradlew :app:buildAllRelease` (builds debug + release APKs, AAB, unit tests, lint, and R8 minification)
 4. Keep `compileSdk` and AGP compatibility in mind when bumping AndroidX dependencies in `project/gradle/libs.versions.toml` (`checkDebugAarMetadata` enforces `compileSdk` requirements strictly).
+
+## Working Conventions & Tooling
+
+- Be direct and objective; avoid flattery or superlatives. Base all edits on the current state of files on disk.
+- **GitHub PR Summary**: Whenever an implementation task finishes, automatically provide a copy-pasteable GitHub PR summary inside a Markdown code block. When handling code review follow-ups, only provide an updated PR summary if the previous one is now inaccurate or outdated; otherwise omit it unless explicitly requested.
+- **Git commands**: Always pass `--no-pager` (e.g., `git --no-pager diff`) or set `GIT_PAGER=cat` so non-interactive sessions never hang on a pager.
+- **File encoding**: Always write files as UTF-8 without BOM (prefer built-in file tools over PowerShell `>` / `Set-Content` / `Out-File`).
+- **Windows Gradle hint**: If `.\gradlew` fails with `AndroidLocationsException`, unset `ANDROID_PREFS_ROOT` for the session (`$env:ANDROID_PREFS_ROOT = $null`).

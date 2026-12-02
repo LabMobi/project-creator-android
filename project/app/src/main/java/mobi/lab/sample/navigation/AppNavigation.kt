@@ -26,6 +26,7 @@ private const val TRANSITION_DURATION_MILLIS = 300
 fun AppNavigation(
     startDestination: AppRoute,
     freshAuthState: Boolean?,
+    onFreshAuthStateConsumed: () -> Unit,
     debugNavigation: DebugNavigation,
 ) {
     val backStack = rememberNavBackStack(startDestination)
@@ -37,6 +38,12 @@ fun AppNavigation(
             if (LogoutMonitor.consumePendingLogout()) {
                 replaceAll(AppRoute.Login)
             }
+        }
+    }
+
+    LaunchedEffect(freshAuthState) {
+        if (freshAuthState != null) {
+            onFreshAuthStateConsumed()
         }
     }
 

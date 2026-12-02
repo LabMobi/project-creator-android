@@ -27,7 +27,7 @@ import kotlin.coroutines.EmptyCoroutineContext
  *    (when [onError] is omitted or throws) are recorded and handled once.
  *
  * Runs on [viewModelScope]'s default main dispatcher; rely on main-safe use cases rather than
- * overriding [context] with a background dispatcher when [onError] updates `LiveData` or UI state.
+ * overriding [context] with a background dispatcher when [onError] updates UI state.
  */
 fun ViewModel.launchSafe(
     context: CoroutineContext = EmptyCoroutineContext,
