@@ -1,5 +1,6 @@
 package mobi.lab.sample.infrastructure.common.http
 
+import kotlinx.coroutines.CancellationException
 import mobi.lab.sample.infrastructure.common.json.Json
 import mobi.lab.sample.infrastructure.common.json.fromJson
 import mobi.lab.sample.infrastructure.common.platform.NetworkMonitor
@@ -11,13 +12,18 @@ import java.net.UnknownHostException
 
 class MyErrorTransformer(private val networkMonitor: NetworkMonitor, private val errorMapper: ApiErrorResponseMapper, private val json: Json) :
     ErrorTransformer {
+
     override fun transform(error: Throwable): Throwable {
-        if (error is HttpException) {
-            return transformHttpException(error)
-        } else if (error is UnknownHostException || !networkMonitor.isConnected()) {
-            return errorMapper.toNetworkEntity(error)
+        if (error is CancellationException) {
+            return error
         }
-        return error
+        return if (error is HttpException) {
+            transformHttpException(error)
+        } else if (error is UnknownHostException || !networkMonitor.isConnected()) {
+            errorMapper.toNetworkEntity(error)
+        } else {
+            error
+        }
     }
 
     @Suppress("ReturnCount")
@@ -32,9 +38,9 @@ class MyErrorTransformer(private val networkMonitor: NetworkMonitor, private val
             rawError = errorBody.string()
             val parsedError = json.fromJson<ApiErrorResponse>(rawError) ?: return error
             return errorMapper.toEntity(error, parsedError)
-        } catch (error: Exception) {
-            // Error parsing exception, pass through the original
-            Timber.w(error, "transformException, raw=$rawError")
+        } catch (parseError: Exception) {
+            // Error parsing exception, pass through the original HttpException
+            Timber.w(parseError, "transformException, raw=$rawError")
             return error
         }
     }

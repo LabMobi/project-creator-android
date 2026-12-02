@@ -2,6 +2,30 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). This project does not use semantic versioning.
 
+## 03.12.2026
+
+### Added
+
+- Added Kotlin Coroutines (`kotlinx-coroutines-core`, `kotlinx-coroutines-android`, `kotlinx-coroutines-test` `1.11.0`) across all modules.
+- Added `DispatcherProvider` / `DefaultDispatcherProvider` and cancellation-safe `suspendRunCatching` in `:app-common`.
+- Added `CoroutineErrorHandler`, `ViewModel.launchSafe`, and `CoroutinesModule` (providing `DispatcherProvider`, `CoroutineExceptionHandler`, and `@ApplicationScope CoroutineScope`) in `:app`.
+- Added `ErrorCallAdapterFactory` in `:app-infrastructure` to transparently transform HTTP and network failures on Retrofit `suspend` endpoints into `DomainException` while preserving `CancellationException` and explicit `Response<T>` endpoints.
+- Added coroutine unit test utilities (`MainDispatcherRule`, `TestDispatcherProvider`) and unit tests covering `suspendRunCatching`, `launchSafe`, `LoginUseCase`, `MyErrorTransformer`, and `ErrorCallAdapterFactory`.
+
+### Changed
+
+- Replaced RxJava with Kotlin Coroutines across `:app-domain` (`AuthGateway`, `HasValidSessionUseCase`, `LoginUseCase`, `LogoutUseCase`), `:app-infrastructure` (`AuthResource`, `AuthProvider`, `RetrofitFactory`), and `:app` (`LoginViewModel`, `MainViewModel`, `SplashViewModel`, `App`).
+- Updated `App.initLogPostHandler()` to wrap `Thread.setDefaultUncaughtExceptionHandler` instead of only the main thread handler so fatal uncaught exceptions from background coroutine threads also trigger Scrolls crash log posting in debug builds.
+- Updated `AGENTS.md`, `project/AGENTS.md`, `README.md`, and `project/README.md` to document Kotlin Coroutines architecture, error-handling rules, and testing patterns.
+
+### Removed
+
+- Removed RxJava3 (`rxjava`, `rxjava-android`, `retrofit-adapter-rxjava`), RxJava3 ProGuard keep rules, `RxErrorCallAdapterFactory`, `SchedulerProvider`, `AndroidSchedulerProvider`, `RxUtil`, `SchedulerModule`, and `TestSchedulerProvider`.
+
+### Fixed
+
+- Fixed `MyErrorTransformer.transformHttpException()` variable shadowing where a JSON parse error was returned instead of the original `HttpException`, and guarded `MyErrorTransformer.transform()` against transforming `CancellationException`.
+
 ## 02.12.2026
 
 ### Added

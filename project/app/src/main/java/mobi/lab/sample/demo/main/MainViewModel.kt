@@ -3,27 +3,21 @@ package mobi.lab.sample.demo.main
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.reactivex.rxjava3.disposables.Disposable
+import kotlinx.coroutines.Job
 import mobi.lab.mvvm.SingleEvent
 import mobi.lab.mvvm.asLiveData
-import mobi.lab.sample.common.rx.SchedulerProvider
-import mobi.lab.sample.common.rx.dispose
+import mobi.lab.sample.common.coroutines.launchSafe
 import mobi.lab.sample.domain.usecases.auth.LogoutUseCase
 import timber.log.Timber
 import javax.inject.Inject
 
 @HiltViewModel
-class MainViewModel @Inject constructor(private val logoutUseCase: LogoutUseCase, private val schedulers: SchedulerProvider,) : ViewModel() {
+class MainViewModel @Inject constructor(private val logoutUseCase: LogoutUseCase) : ViewModel() {
 
     private val _action = MutableLiveData<SingleEvent<Action>>()
     val action = _action.asLiveData()
 
-    private var disposable: Disposable? = null
-
-    override fun onCleared() {
-        super.onCleared()
-        dispose(disposable)
-    }
+    private var logoutJob: Job? = null
 
     fun onOpenPrototypeClicked() {
         // TODO add proper url here
@@ -35,16 +29,16 @@ class MainViewModel @Inject constructor(private val logoutUseCase: LogoutUseCase
     }
 
     fun onLogoutClicked() {
-        dispose(disposable)
-        disposable = logoutUseCase.execute()
-            .compose(schedulers.completable())
-            .subscribe(
-                { _action.value = SingleEvent(Action.RestartApplication) },
-                {
-                    Timber.e(it, "logout error")
-                    _action.value = SingleEvent(Action.RestartApplication)
-                }
-            )
+        logoutJob?.cancel()
+        logoutJob = launchSafe(
+            onError = { error ->
+                Timber.e(error, "logout error")
+                _action.value = SingleEvent(Action.RestartApplication)
+            },
+        ) {
+            logoutUseCase.execute()
+            _action.value = SingleEvent(Action.RestartApplication)
+        }
     }
 
     sealed class Action {

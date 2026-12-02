@@ -2,8 +2,10 @@ package mobi.lab.sample.main
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.nhaarman.mockitokotlin2.whenever
-import io.reactivex.rxjava3.core.Completable
-import mobi.lab.sample.common.rx.TestSchedulerProvider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import mobi.lab.sample.common.coroutines.MainDispatcherRule
 import mobi.lab.sample.demo.main.MainViewModel
 import mobi.lab.sample.domain.entities.DomainException
 import mobi.lab.sample.domain.usecases.auth.LogoutUseCase
@@ -14,9 +16,11 @@ import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
 
-    @get:Rule var instantExecutorRule = InstantTaskExecutorRule()
+    @get:Rule val instantExecutorRule = InstantTaskExecutorRule()
+    @get:Rule val mainDispatcherRule = MainDispatcherRule()
 
     @Mock private lateinit var useCase: LogoutUseCase
 
@@ -25,26 +29,28 @@ class MainViewModelTest {
     @Before
     fun setup() {
         MockitoAnnotations.openMocks(this)
-        viewModel = MainViewModel(useCase, TestSchedulerProvider)
+        viewModel = MainViewModel(useCase)
     }
 
     @Test
     fun open_link_when_open_prototype_is_clicked() {
         viewModel.onOpenPrototypeClicked()
-        assertEquals(viewModel.action.value!!.peekContent(), MainViewModel.Action.OpenWebLink("https://lab.mobi"))
+        assertEquals(MainViewModel.Action.OpenWebLink("https://lab.mobi"), viewModel.action.value!!.peekContent())
     }
 
     @Test
-    fun restart_app_when_logout_is_successful() {
-        whenever(useCase.execute()).thenReturn(Completable.complete())
+    fun restart_app_when_logout_is_successful() = runTest {
+        whenever(useCase.execute()).thenReturn(Unit)
         viewModel.onLogoutClicked()
-        assertEquals(viewModel.action.value!!.peekContent(), MainViewModel.Action.RestartApplication)
+        advanceUntilIdle()
+        assertEquals(MainViewModel.Action.RestartApplication, viewModel.action.value!!.peekContent())
     }
 
     @Test
-    fun restart_app_when_logout_fails() {
-        whenever(useCase.execute()).thenReturn(Completable.error(DomainException.unknown()))
+    fun restart_app_when_logout_fails() = runTest {
+        whenever(useCase.execute()).thenAnswer { throw DomainException.unknown() }
         viewModel.onLogoutClicked()
-        assertEquals(viewModel.action.value!!.peekContent(), MainViewModel.Action.RestartApplication)
+        advanceUntilIdle()
+        assertEquals(MainViewModel.Action.RestartApplication, viewModel.action.value!!.peekContent())
     }
 }

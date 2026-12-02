@@ -46,9 +46,19 @@ The app uses a **single Activity** (`mobi.lab.sample.MainActivity`) and **Jetpac
   - Debug-only routes are registered via `DebugNavigation` bound in `src/debug/.../BuildVariantModule.kt` (`DevDebugNavigation`) and stubbed out in `src/release/.../BuildVariantModule.kt` (`ReleaseDebugNavigation`).
   - Scrolls (`mobi.lab.scrolls:scrolls`) logs are opened from `DebugScreen` via `LogViewBuilder().defaultLogs()` (no separate launcher icon) and themed via debug-only `AppTheme.Scrolls` (`src/debug/res/values/styles.xml`) for dialog button contrast and edge-to-edge system-bar legibility.
 
-## MVVM, RxJava, Events & Dialogs
+## MVVM, Coroutines, Events & Dialogs
 
-- **ViewModels & RxJava**: ViewModels expose `LiveData` state (using `SavedStateHandle` where state should survive process death) and `LiveData<SingleEvent<Action>>` (from `mobi.lab.mvvm`). Use `SchedulerProvider` transformers so unauthorized errors automatically trigger `LogoutMonitor.logout()`.
+- **ViewModels & Coroutines**:
+  - ViewModels expose `LiveData` state (using `SavedStateHandle` where state should survive process death) and `LiveData<SingleEvent<Action>>` (from `mobi.lab.mvvm`).
+  - Launch ViewModel coroutines via `ViewModel.launchSafe(...)` (`common/coroutines/ViewModelCoroutines.kt`). It runs on `viewModelScope`, always rethrows `CancellationException`, lets fatal JVM `Error`s propagate, automatically triggers `LogoutMonitor.logout()` on `DomainException(ErrorCode.LOCAL_UNAUTHORIZED)` (pass `checkUnauthorized = false` for unauthenticated checks like `SplashViewModel`), and routes uncaught errors to `CoroutineErrorHandler`.
+  - Track in-flight `Job`s (`loginJob?.cancel()`) when repeated user actions should replace an active request; `viewModelScope` handles cleanup on `onCleared()`.
+- **Main-Safe Use Cases & Dispatchers**:
+  - Domain Use Cases and Gateways expose `suspend` functions that are main-safe. Inject `DispatcherProvider` (`app-common/.../coroutines/DispatcherProvider.kt`, provided by `di/CoroutinesModule.kt`) and switch to `dispatchers.io` via `withContext(dispatchers.io)` for blocking I/O (such as `SharedPreferences` reads/writes). Retrofit `suspend` functions are already main-safe.
+  - Never hardcode `Dispatchers.*` in Use Cases/ViewModels and never use `GlobalScope`; inject `@ApplicationScope CoroutineScope` from `CoroutinesModule` for application-scoped background work.
+- **Cancellation & Error-Handling Rules**:
+  - Never use stdlib `runCatching` or `catch (e: Throwable)` inside suspending code without rethrowing `CancellationException`. Use `suspendRunCatching` (`app-common/.../coroutines/CoroutinesExt.kt`), which always rethrows `CancellationException` and only wraps `Exception`.
+  - Retrofit `suspend` endpoints automatically transform HTTP and network failures into `DomainException` via `ErrorCallAdapterFactory` + `MyErrorTransformer`, while leaving `CancellationException` and explicit `Response<T>` endpoints untouched.
+  - Unhandled coroutine exceptions are routed to `CoroutineErrorHandler` (configured in `App.onCreate()`: logs via Timber, reports non-fatal to Crashlytics, and fails fast in debug builds/tests). `App.initLogPostHandler()` wraps `Thread.setDefaultUncaughtExceptionHandler` so fatal crashes on any coroutine thread pool also trigger Scrolls log posting in debug builds.
 - **Observing `SingleEvent` in Compose**: Use `ObserveSingleEvent(viewModel.action) { ... }` (`common/ui/ObserveSingleEvent.kt`) rather than `observeAsState()` so rapid one-off events are consumed reliably and scoped to `LocalLifecycleOwner`.
 - **Dialogs & EventBus**: The template currently retains `DialogFragment` (`ConfirmationDialogFragment`, `ProgressDialogFragment`), `DialogUtil` (`FragmentActivity` overloads via `LocalActivity.current as? FragmentActivity`), and `EventBus` (`common/eventbus/Bus.kt`) for compatibility with existing team patterns.
 - **UI & Theming**: Wrap UI in `AppTheme` (`common/ui/AppTheme.kt`), which configures `LabTheme` (`mobi.lab.components.compose`) and Material 3 color schemes.
@@ -62,9 +72,9 @@ Always run static analysis and tests after making changes:
   ./gradlew checkCode
   ```
   Note detekt rules in `config/detekt/detekt-config.yaml` (e.g., `BracesOnWhenStatements` requires consistent braces across all branches of a `when`, `BracesOnIfStatements` requires braces on multi-line `if`, `MaxLineLength = 150`).
-- **Unit tests:**
+- **Unit tests (use `runTest`, `MainDispatcherRule`, and `TestDispatcherProvider` for coroutines):**
   ```bash
-  ./gradlew :app:testDebugUnitTest :app-domain:testDebugUnitTest :app-infrastructure:testDebugUnitTest
+  ./gradlew :app-common:testDebugUnitTest :app-domain:testDebugUnitTest :app-infrastructure:testDebugUnitTest :app:testDebugUnitTest
   ```
 - **Debug & release verification:**
   ```bash

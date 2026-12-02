@@ -16,7 +16,7 @@ There are 2 project templates available:
 ### Android project
 The Android project template uses a single-activity Jetpack Compose architecture with Jetpack Navigation 3, MVVM for UI, and Use Cases for business logic.
 
-View models are powered by Google's ViewModel and LiveData classes. Communication between Use Cases and models is done with RxJava. An event bus is used for communication originating from `DialogFragment` dialogs.
+View models are powered by Google's ViewModel and LiveData classes. Asynchronous communication between ViewModels, Use Cases, Gateways, and Retrofit endpoints uses Kotlin Coroutines (with structured concurrency, `DispatcherProvider`, `launchSafe`, and centralized `CoroutineErrorHandler`). An event bus is used for communication originating from `DialogFragment` dialogs.
 
 Dependencies are injected with Hilt. Constructor injection (@Inject annotated constructors) is preferred where possible. See `di` packages in modules.
 
@@ -63,6 +63,7 @@ The same applies to making changes to existing features. Splitting by type is le
 - Main application screen with button to open app prototype (Figma)
 - Debug screen with buttons for viewing logs, creating crash and logging user out. Registered only in the `debug` build variant via `BuildVariantModule` (`DebugNavigation`) and accessible from the overflow menu in debug builds
 - MVVM library (`ObserveSingleEvent` helper for observing `SingleEvent` LiveData in Compose)
+- Kotlin Coroutines setup (`DispatcherProvider`, `suspendRunCatching`, `ViewModel.launchSafe`, `CoroutineErrorHandler`, and `@ApplicationScope`) with cancellation-safe error handling and automatic unauthorized session handling
 - Scrolls logging library
 - Firebase Analytics integration
 - Firebase Crashlytics integration
@@ -75,11 +76,11 @@ The same applies to making changes to existing features. Splitting by type is le
 - `AGENTS.md` included in the template describing the architecture and conventions for AI coding assistants
 
 **Infrastructure**
-- Retrofit, OkHttp client setup
+- Retrofit, OkHttp client setup with `suspend` API endpoints
 - Moshi + Kotshi for json response parsing
 - Api Dto classes for incoming objects. Mappers to map them into entities
 - Db Dto classes for storing entity objects into a database
-- ApiErrorResponse for error response mapping. It also includes RxErrorCallAdapterFactory for mapping errors. See also DomainException and ErrorCode classes.
+- ApiErrorResponse for error response mapping. It also includes `ErrorCallAdapterFactory` for mapping HTTP and network errors on Retrofit `suspend` endpoints while preserving coroutine cancellation. See also `DomainException` and `ErrorCode` classes.
 - ImageLoader for image loading. Uses Glide underneath as the actual image loading library.
 
 **Domain**

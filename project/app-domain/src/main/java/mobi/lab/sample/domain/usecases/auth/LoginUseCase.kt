@@ -1,7 +1,8 @@
 package mobi.lab.sample.domain.usecases.auth
 
 import dagger.Reusable
-import io.reactivex.rxjava3.core.Single
+import kotlinx.coroutines.withContext
+import mobi.lab.sample.app.common.coroutines.DispatcherProvider
 import mobi.lab.sample.app.common.isStringEmpty
 import mobi.lab.sample.domain.entities.DomainException
 import mobi.lab.sample.domain.entities.ErrorCode
@@ -10,10 +11,14 @@ import mobi.lab.sample.domain.gateway.AuthGateway
 import javax.inject.Inject
 
 @Reusable
-class LoginUseCase @Inject constructor(private val gw: AuthGateway, private val saveSessionUseCase: SaveSessionUseCase) {
-    fun execute(email: String, password: String): Single<Session> {
+class LoginUseCase @Inject constructor(
+    private val gw: AuthGateway,
+    private val saveSessionUseCase: SaveSessionUseCase,
+    private val dispatchers: DispatcherProvider,
+) {
+    suspend fun execute(email: String, password: String): Session {
         if (isStringEmpty(email) || isStringEmpty(password)) {
-            return Single.error(DomainException(ErrorCode.LOCAL_INVALID_CREDENTIALS))
+            throw DomainException(ErrorCode.LOCAL_INVALID_CREDENTIALS)
         }
         // Just a local trick to allow error handling tests
         val magicWord = "test"
@@ -26,6 +31,10 @@ class LoginUseCase @Inject constructor(private val gw: AuthGateway, private val 
             requestEmail = "eve.holt@reqres.in"
             requestPassword = "cityslicka"
         }
-        return gw.login(requestEmail, requestPassword).doOnSuccess { saveSessionUseCase.execute(it) }
+        val session = gw.login(requestEmail, requestPassword)
+        withContext(dispatchers.io) {
+            saveSessionUseCase.execute(session)
+        }
+        return session
     }
 }

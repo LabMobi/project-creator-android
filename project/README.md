@@ -41,7 +41,7 @@ See the `app/build.gradle`
 
 TODO: rules and requirements, which types of tests are setup and used, which devices are used for testing, access to physical and emulated testing hardware.
 
-There are sample unit tests written in both `app/src/test` and `app-domain/src/test`
+There are sample unit tests written across `app`, `app-common`, `app-domain`, and `app-infrastructure` (`src/test`), using `kotlinx-coroutines-test` (`runTest`, `MainDispatcherRule`, `TestDispatcherProvider`) for coroutine testing.
 
 
 ## Project structure

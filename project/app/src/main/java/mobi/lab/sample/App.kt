@@ -6,7 +6,7 @@ import android.os.StrictMode
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import dagger.hilt.android.HiltAndroidApp
-import io.reactivex.rxjava3.plugins.RxJavaPlugins
+import mobi.lab.sample.common.coroutines.CoroutineErrorHandler
 import mobi.lab.sample.common.logging.CrashlyticsTree
 import mobi.lab.sample.common.logging.ScrollsTree
 import mobi.lab.sample.common.platform.LogoutMonitor
@@ -39,7 +39,7 @@ open class App : Application() {
             return
         }
 
-        initRxJavaErrorHandler()
+        initCoroutineErrorHandler()
         initLogPostHandler()
         initLogging()
         initFirebase()
@@ -50,9 +50,9 @@ open class App : Application() {
         ImageLoader.configure(this, environment, sessionStorage)
     }
 
-    private fun initRxJavaErrorHandler() {
-        RxJavaPlugins.setErrorHandler { error ->
-            Timber.e(error, "Uncaught exception")
+    private fun initCoroutineErrorHandler() {
+        CoroutineErrorHandler.init { error ->
+            Timber.e(error, "Uncaught coroutine exception")
             FirebaseCrashlytics.getInstance().recordException(error)
             if (isDebugBuild()) {
                 throw error
@@ -86,8 +86,8 @@ open class App : Application() {
             return
         }
 
-        val defaultExceptionHandler = Thread.currentThread().uncaughtExceptionHandler
-        Thread.currentThread().uncaughtExceptionHandler = Thread.UncaughtExceptionHandler { thread, ex ->
+        val defaultExceptionHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, ex ->
             // Do the things we need to do
             Timber.e(ex, "FATAL EXCEPTION")
 

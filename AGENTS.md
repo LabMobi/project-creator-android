@@ -4,7 +4,7 @@ This repository contains the Ruby-based project bootstrapper and Android project
 
 ## Repository Layout
 
-- `project/` — Main Android application template (4-module Clean Architecture, single-activity Jetpack Compose + Jetpack Navigation 3, Hilt, RxJava, Firebase, Scrolls). See `project/AGENTS.md` for detailed app architecture guidelines.
+- `project/` — Main Android application template (4-module Clean Architecture, single-activity Jetpack Compose + Jetpack Navigation 3, Hilt, Kotlin Coroutines, Firebase, Scrolls). See `project/AGENTS.md` for detailed app architecture guidelines.
 - `projectlib/` — Android library project template (library module + sample app).
 - `script.rb` & `lib/android.rb` — Capistrano/Ruby generator script that copies a template and substitutes placeholders.
 - `ci/` — CI helper scripts (`run_app_creator.sh`, `run_lib_creator.sh`, `run_tests.sh`).
@@ -33,6 +33,6 @@ For those files it:
 2. Keep `project/AGENTS.md`, `project/README.md`, root `README.md`, and `CHANGELOG.md` updated whenever the template architecture, dependencies, or conventions change.
 3. Verify template builds from `project/`:
    - `./gradlew checkCode` (ktlint + detekt across all modules)
-   - `./gradlew :app:testDebugUnitTest :app-domain:testDebugUnitTest :app-infrastructure:testDebugUnitTest`
+   - `./gradlew :app-common:testDebugUnitTest :app-domain:testDebugUnitTest :app-infrastructure:testDebugUnitTest :app:testDebugUnitTest`
    - `./gradlew :app:buildAllRelease` (builds debug + release APKs, AAB, unit tests, lint, and R8 minification)
 4. Keep `compileSdk` and AGP compatibility in mind when bumping AndroidX dependencies in `project/gradle/libs.versions.toml` (`checkDebugAarMetadata` enforces `compileSdk` requirements strictly).

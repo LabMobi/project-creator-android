@@ -5,55 +5,46 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.reactivex.rxjava3.core.Completable
-import io.reactivex.rxjava3.disposables.Disposable
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.parcelize.Parcelize
 import mobi.lab.mvvm.SingleEvent
 import mobi.lab.mvvm.asLiveData
-import mobi.lab.sample.common.rx.SchedulerProvider
-import mobi.lab.sample.common.rx.dispose
+import mobi.lab.sample.common.coroutines.launchSafe
 import mobi.lab.sample.common.util.errorCode
 import mobi.lab.sample.domain.entities.ErrorCode
 import mobi.lab.sample.domain.usecases.auth.LoginUseCase
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * A ViewModel that uses a SavedStateHandle. HiltViewModel knows how to inject
  * the SavedStateHandle into the constructor without assisted injection.
  */
 @HiltViewModel
-class LoginViewModel @Inject constructor(
-    handle: SavedStateHandle,
-    private val loginUseCase: LoginUseCase,
-    private val schedulers: SchedulerProvider,
-) : ViewModel() {
+class LoginViewModel @Inject constructor(handle: SavedStateHandle, private val loginUseCase: LoginUseCase) : ViewModel() {
 
     private val _action = MutableLiveData<SingleEvent<Action>>()
     val action = _action.asLiveData()
 
     private val _state: MutableLiveData<State> = handle.getLiveData(
         STATE_VIEW_MODEL_STATE,
-        State.Default
+        State.Default,
     )
     val state = _state.asLiveData()
 
-    private var disposable: Disposable? = null
+    private var loginJob: Job? = null
 
     fun onLoginClicked(email: String, password: String) {
         _state.value = State.Progress
-        dispose(disposable)
-        disposable = delay().andThen(loginUseCase.execute(email, password)) // Small delay to demo progress UX
-            .compose(schedulers.single())
-            .subscribe(
-                { onLoginSuccess() },
-                { onLoginError(it) }
-            )
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        dispose(disposable)
+        loginJob?.cancel()
+        loginJob = launchSafe(
+            onError = ::onLoginError,
+        ) {
+            delay(LOGIN_DELAY) // Small delay to demo progress UX
+            loginUseCase.execute(email, password)
+            onLoginSuccess()
+        }
     }
 
     private fun onLoginSuccess() {
@@ -63,8 +54,6 @@ class LoginViewModel @Inject constructor(
     private fun onLoginError(error: Throwable) {
         _state.value = State.Error(error.errorCode())
     }
-
-    private fun delay(): Completable = Completable.complete().delay(LOGIN_DELAY_MILLIS, TimeUnit.MILLISECONDS, schedulers.computation)
 
     sealed class State : Parcelable {
         @Parcelize data object Default : State()
@@ -77,7 +66,7 @@ class LoginViewModel @Inject constructor(
     }
 
     companion object {
-        private const val LOGIN_DELAY_MILLIS = 1000L
+        private val LOGIN_DELAY = 1.seconds
         const val STATE_VIEW_MODEL_STATE = "state_viewmodel_state"
     }
 }

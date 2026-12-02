@@ -2,82 +2,69 @@ package mobi.lab.sample.domain.usecases.auth
 
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
-import io.reactivex.rxjava3.core.Completable
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
+import mobi.lab.sample.domain.coroutines.TestDispatcherProvider
 import mobi.lab.sample.domain.entities.DomainException
 import mobi.lab.sample.domain.entities.ErrorCode
 import mobi.lab.sample.domain.entities.Session
 import mobi.lab.sample.domain.storage.SessionStorage
 import org.junit.Before
 import org.junit.Test
-import org.mockito.MockitoAnnotations
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.assertFailsWith
 
 class HasValidSessionUseCaseTest {
 
-    private lateinit var useCase: HasValidSessionUseCase
-
-    private var storage: SessionStorage = mock()
+    private val storage: SessionStorage = mock()
 
     @Before
     fun setup() {
-        MockitoAnnotations.openMocks(this)
-        whenever(storage.load()).then { Session("test") }
-        useCase = HasValidSessionUseCase(storage)
+        whenever(storage.load()).thenReturn(Session("test"))
     }
 
     @Test
-    fun throw_error_when_session_is_null() {
-        whenever(storage.load()).then { null }
-        val error = useCase.execute().blockingGet()
-        verifyUnauthorizedException(error)
-    }
-
-    @Test
-    fun throw_error_when_token_is_null() {
-        whenever(storage.load()).then { Session(null) }
-        val error = useCase.execute().blockingGet()
-        verifyUnauthorizedException(error)
-    }
-
-    @Test
-    fun throw_error_when_token_is_empty() {
-        whenever(storage.load()).then { Session("") }
-        val error = useCase.execute().blockingGet()
-        verifyUnauthorizedException(error)
-    }
-
-    @Test
-    fun success_when_token_is_blank() {
-        whenever(storage.load()).then { Session(" ") }
-        val error = useCase.execute().blockingGet()
-        // If there's a value, we don't trim it
-        assertNull(error)
-    }
-
-    @Test
-    fun success_when_token_is_valid() {
-        whenever(storage.load()).then { Session("token") }
-        val error = useCase.execute().blockingGet()
-        assertNull(error)
-    }
-
-    // blockingGet was removed in RxJava3
-    private fun Completable.blockingGet(): Throwable? {
-        try {
-            this.blockingAwait()
-            return null
-        } catch (error: Throwable) {
-            // blockingAwait wraps exceptions with a RuntimeException
-            return error.cause
+    fun throw_error_when_session_is_null() = runTest {
+        whenever(storage.load()).thenReturn(null)
+        val useCase = HasValidSessionUseCase(storage, TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        val error = assertFailsWith<DomainException> {
+            useCase.execute()
         }
+        assertEquals(ErrorCode.LOCAL_UNAUTHORIZED, error.code)
     }
 
-    private fun verifyUnauthorizedException(error: Throwable?) {
-        assertNotNull(error)
-        assertTrue(error is DomainException)
-        assertEquals(error.code, ErrorCode.LOCAL_UNAUTHORIZED)
+    @Test
+    fun throw_error_when_token_is_null() = runTest {
+        whenever(storage.load()).thenReturn(Session(null))
+        val useCase = HasValidSessionUseCase(storage, TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        val error = assertFailsWith<DomainException> {
+            useCase.execute()
+        }
+        assertEquals(ErrorCode.LOCAL_UNAUTHORIZED, error.code)
+    }
+
+    @Test
+    fun throw_error_when_token_is_empty() = runTest {
+        whenever(storage.load()).thenReturn(Session(""))
+        val useCase = HasValidSessionUseCase(storage, TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        val error = assertFailsWith<DomainException> {
+            useCase.execute()
+        }
+        assertEquals(ErrorCode.LOCAL_UNAUTHORIZED, error.code)
+    }
+
+    @Test
+    fun success_when_token_is_blank() = runTest {
+        whenever(storage.load()).thenReturn(Session(" "))
+        val useCase = HasValidSessionUseCase(storage, TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        // If there's a value, we don't trim it
+        useCase.execute()
+    }
+
+    @Test
+    fun success_when_token_is_valid() = runTest {
+        whenever(storage.load()).thenReturn(Session("token"))
+        val useCase = HasValidSessionUseCase(storage, TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        useCase.execute()
     }
 }
