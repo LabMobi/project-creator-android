@@ -4,8 +4,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import mobi.lab.sample.common.debug.DebugNavigation
-import mobi.lab.sample.debug.ReleaseDebugNavigation
+import mobi.lab.sample.common.debug.DebugMenu
+import mobi.lab.sample.debug.ReleaseDebugMenu
 import javax.inject.Singleton
 
 @Module
@@ -14,5 +14,5 @@ object BuildVariantModule {
 
     @Provides
     @Singleton
-    fun provideDebugNavigation(): DebugNavigation = ReleaseDebugNavigation()
+    fun provideDebugMenu(): DebugMenu = ReleaseDebugMenu()
 }

@@ -16,7 +16,6 @@ import mobi.lab.sample.navigation.Navigator
 fun EntryProviderScope<NavKey>.mainEntry(navigator: Navigator) {
     entry<AppRoute.Main> {
         MainRoute(
-            onOpenDebug = { navigator.navigateTo(AppRoute.Debug) },
             onLogout = { navigator.replaceAll(AppRoute.Login) },
         )
     }
@@ -24,7 +23,6 @@ fun EntryProviderScope<NavKey>.mainEntry(navigator: Navigator) {
 
 @Composable
 fun MainRoute(
-    onOpenDebug: () -> Unit,
     onLogout: () -> Unit,
     viewModel: MainViewModel = hiltViewModel(),
 ) {
@@ -42,7 +40,6 @@ fun MainRoute(
         when (action) {
             is MainViewModel.Action.OpenWebLink -> NavUtil.openBrowser(context, action.url)
             MainViewModel.Action.RestartApplication -> onLogout()
-            MainViewModel.Action.OpenDebug -> onOpenDebug()
         }
     }
 
@@ -52,6 +49,5 @@ fun MainRoute(
         onLogoutClicked = viewModel::onLogoutClicked,
         onLogoutConfirmed = viewModel::onLogoutConfirmed,
         onLogoutDismissed = viewModel::onLogoutDismissed,
-        onDebugClicked = viewModel::onDebugClicked,
     )
 }

@@ -55,9 +55,11 @@ The app uses a **single Activity** (`mobi.lab.sample.MainActivity`) and **Jetpac
         creationCallback = { factory -> factory.create(route.arg) }
     )
     ```
-- **Build-Variant Destinations (`common/debug/DebugNavigation.kt`, `di/BuildVariantModule.kt`)**:
-  - Debug-only routes are registered via `DebugNavigation` bound in `src/debug/.../BuildVariantModule.kt` (`DevDebugNavigation`) and stubbed out in `src/release/.../BuildVariantModule.kt` (`ReleaseDebugNavigation`).
-  - Scrolls (`mobi.lab.scrolls:scrolls`) logs are opened from `DebugScreen` via `LogViewBuilder().defaultLogs()` (no separate launcher icon) and themed via debug-only `AppTheme.Scrolls` (`src/debug/res/values/styles.xml`) for dialog button contrast and edge-to-edge system-bar legibility.
+- **Build-Variant Debug Overlay (`common/debug/DebugMenu.kt`, `common/ui/AppTopAppBar.kt`, `di/BuildVariantModule.kt`)**:
+  - Debug options are presented in a Material 3 `ModalBottomSheet` (`DebugMenuSheet`) on top of the active screen without navigating away, implemented via `DebugMenu` bound in `src/debug/.../BuildVariantModule.kt` (`DevDebugMenu`) and stubbed out in `src/release/.../BuildVariantModule.kt` (`ReleaseDebugMenu`), and provided at the root in `MainActivity` via `LocalDebugMenu`.
+  - Screens using `AppTopAppBar` with a `debugContext: () -> DebugMenuContext` enable a long-click trigger on the toolbar title in debug builds (in release builds, `AppTopAppBar` delegates directly to `LabTopAppBar` with no click/long-click modifier or overlay state).
+  - `DebugMenuContext` carries the active screen name, authentication state (controls whether session invalidation is shown), screen-specific key-value `info`, and optional screen-specific `actions` (`DebugAction`).
+  - Scrolls (`mobi.lab.scrolls:scrolls`) logs are opened from `DebugMenuSheet` via `LogViewBuilder().defaultLogs()` (no separate launcher icon) and themed via debug-only `AppTheme.Scrolls` (`src/debug/res/values/styles.xml`) for dialog button contrast and edge-to-edge system-bar legibility.
 
 ## MVVM, Coroutines, Events & Dialogs
 
