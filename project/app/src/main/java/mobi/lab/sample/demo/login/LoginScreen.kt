@@ -25,11 +25,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import mobi.lab.components.compose.theme.LabTheme
 import mobi.lab.components.compose.widget.button.LabButton
 import mobi.lab.components.compose.widget.textfield.LabTextField
-import mobi.lab.components.compose.widget.topappbar.LabTopAppBar
 import mobi.lab.sample.R
+import mobi.lab.sample.common.debug.DebugMenuContext
 import mobi.lab.sample.common.dialog.ConfirmationDialog
 import mobi.lab.sample.common.dialog.ProgressDialog
 import mobi.lab.sample.common.ui.AppTheme
+import mobi.lab.sample.common.ui.AppTopAppBar
 import mobi.lab.sample.common.util.formatErrorCode
 import mobi.lab.sample.domain.entities.ErrorCode
 
@@ -65,8 +66,17 @@ fun LoginScreen(
 
         Scaffold(
             topBar = {
-                LabTopAppBar(
+                AppTopAppBar(
                     title = stringResource(R.string.demo_title_login),
+                    debugContext = {
+                        DebugMenuContext(
+                            screenName = "LoginScreen",
+                            isAuthenticated = false,
+                            info = listOf(
+                                "State" to state::class.simpleName.orEmpty(),
+                            ),
+                        )
+                    },
                 )
             }
         ) { padding ->

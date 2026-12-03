@@ -25,10 +25,6 @@ class MainViewModel @Inject constructor(private val logoutUseCase: LogoutUseCase
         _uiState.update { it.copy(pendingAction = Action.OpenWebLink("https://lab.mobi")) }
     }
 
-    fun onDebugClicked() {
-        _uiState.update { it.copy(pendingAction = Action.OpenDebug) }
-    }
-
     fun onLogoutClicked() {
         _uiState.update { it.copy(showLogoutConfirmation = true) }
     }
@@ -60,6 +56,5 @@ class MainViewModel @Inject constructor(private val logoutUseCase: LogoutUseCase
     sealed interface Action {
         data class OpenWebLink(val url: String) : Action
         data object RestartApplication : Action
-        data object OpenDebug : Action
     }
 }

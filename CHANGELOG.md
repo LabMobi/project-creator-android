@@ -2,6 +2,25 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). This project does not use semantic versioning.
 
+## 06.12.2026
+
+### Added
+
+- Added build-variant `DebugMenu` overlay abstraction (`DebugMenu`, `DebugMenuContext`, `DebugAction`, `LocalDebugMenu`) with `DevDebugMenu` / `DebugMenuSheet` (`ModalBottomSheet`) in `src/debug` and `ReleaseDebugMenu` no-op in `src/release`, provided via `BuildVariantModule` and `CompositionLocalProvider` in `MainActivity`.
+- Added `AppTopAppBar` wrapper around `LabTopAppBar` that enables long-clicking the toolbar title in debug builds to open the debug bottom sheet on top of the active screen with screen/build info, optional context-specific actions, and global debug actions (View logs, Force crash, and Invalidate session when authenticated).
+
+### Changed
+
+- Updated `LoginScreen` and `MainScreen` to use `AppTopAppBar` with screen debug context, removing the debug overflow menu from `MainScreen`'s toolbar.
+- Moved debug menu strings (`title_debug` and section/info labels) exclusively into `app/src/debug/res/values/strings.xml`.
+- Updated `NavigatorTest` and `MainViewModelTest` to reflect removal of `AppRoute.Debug` and `MainViewModel.Action.OpenDebug`.
+- Updated `project/AGENTS.md` and root `README.md` to document the toolbar title long-click debug bottom sheet overlay.
+
+### Removed
+
+- Removed the dedicated `AppRoute.Debug` destination, `DebugNavigation`, `DevDebugNavigation`, `ReleaseDebugNavigation`, `DebugScreen`, and `MainViewModel.onDebugClicked()` / `Action.OpenDebug`.
+- Removed the unused `menu_more_options` string resource and deprecated `androidx.compose.material:material-icons-core` dependency.
+
 ## 05.12.2026
 
 ### Added

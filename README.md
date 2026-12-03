@@ -61,7 +61,7 @@ The same applies to making changes to existing features. Splitting by type is le
 - Jetpack Navigation 3 (`AppRoute`, `Navigator`, `AppNavigation`) with type-safe `@Serializable NavKey` destinations, saveable back stack, and per-destination ViewModel scoping (`rememberViewModelStoreNavEntryDecorator`)
 - Login screen implementation with an example login use case
 - Main application screen with buttons to open app prototype (Figma) and log out (with a two-button confirmation dialog)
-- Debug screen with buttons for viewing logs, creating crash and logging user out. Registered only in the `debug` build variant via `BuildVariantModule` (`DebugNavigation`) and accessible from the overflow menu in debug builds
+- Debug bottom sheet overlay (`DebugMenuSheet`) opened by long-clicking the toolbar title (`AppTopAppBar`) on `LoginScreen` and `MainScreen` without navigating away. Displays screen/build info, optional screen-specific actions, and global debug actions (viewing Scrolls logs, forcing a crash, and invalidating the session when authenticated). Provided only in the `debug` build variant via `BuildVariantModule` (`DebugMenu` / `LocalDebugMenu`) and compiled as a no-op in release builds
 - Unidirectional Data Flow (UDF) ViewModels backed by `StateFlow` (`collectAsStateWithLifecycle()`, `SavedStateHandle.getMutableStateFlow`, and state-backed one-off UI event consumption)
 - Kotlin Coroutines setup (`DispatcherProvider`, `suspendRunCatching`, `ViewModel.launchSafe`, `CoroutineErrorHandler`, and `@ApplicationScope`) with cancellation-safe error handling and automatic unauthorized session handling
 - Scrolls logging library

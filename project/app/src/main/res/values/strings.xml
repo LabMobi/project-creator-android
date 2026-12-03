@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">ProjectCodeName</string>
     <string name="notification_channel_name">Notifications</string>
-    <string name="title_debug">Debug menu</string>
     <string name="title_log_out">Log out</string>
     <string name="dialog_logout_title">Log out?</string>
     <string name="dialog_logout_message">Are you sure you want to log out?</string>
@@ -18,8 +17,7 @@
     <string name="demo_title_login">Login</string>
     <string name="demo_text_required">Required</string>
     <string name="demo_text_experience_prototype">Experience the prototype</string>
-    <string name="demo_text_experience_prototype_description">Tap on the link below to experience the flow of the already created designs.</string>
+    <string name="demo_text_experience_prototype_description">Tap on the link below to experience the flow of the already created designs.\n\nIn debug builds, long-click the toolbar title to open the debug menu.</string>
     <string name="demo_title_open_prototype">Open the prototype</string>
     <string name="demo_title_prototype">Prototype</string>
-    <string name="menu_more_options">More options</string>
 </resources>

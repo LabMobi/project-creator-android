@@ -27,7 +27,4 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object Main : AppRoute
-
-    @Serializable
-    data object Debug : AppRoute
 }

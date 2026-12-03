@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="text_debug_options">Debug Options</string>
+    <string name="title_debug">Debug menu</string>
     <string name="text_debug_menu_description">The following debugging capabilities are only available for non-release builds</string>
+    <string name="text_debug_section_info">Screen &amp; Build Info</string>
+    <string name="text_debug_info_screen">Screen</string>
+    <string name="text_debug_info_version">Version</string>
+    <string name="text_debug_info_build_type">Build type</string>
+    <string name="text_debug_section_screen_actions">Screen Actions</string>
+    <string name="text_debug_section_actions">Debug Actions</string>
     <string name="button_invalidate">Invalidate session</string>
     <string name="button_crash">Force crash</string>
     <string name="button_view_logs">View logs</string>

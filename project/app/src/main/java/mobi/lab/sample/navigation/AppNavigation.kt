@@ -15,7 +15,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import mobi.lab.sample.common.debug.DebugNavigation
 import mobi.lab.sample.common.platform.LogoutMonitor
 import mobi.lab.sample.demo.login.loginEntry
 import mobi.lab.sample.demo.main.mainEntry
@@ -27,7 +26,6 @@ fun AppNavigation(
     startDestination: AppRoute,
     freshAuthState: Boolean?,
     onFreshAuthStateConsumed: () -> Unit,
-    debugNavigation: DebugNavigation,
 ) {
     val backStack = rememberNavBackStack(startDestination)
     val navigator = remember(backStack) {
@@ -96,7 +94,6 @@ fun AppNavigation(
         entryProvider = entryProvider {
             loginEntry(navigator)
             mainEntry(navigator)
-            debugNavigation.register(this, navigator)
         },
     )
 }

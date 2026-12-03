@@ -45,15 +45,6 @@ class MainViewModelTest {
     }
 
     @Test
-    fun open_debug_when_debug_is_clicked() {
-        viewModel.onDebugClicked()
-        assertEquals(MainViewModel.Action.OpenDebug, viewModel.uiState.value.pendingAction)
-
-        viewModel.onActionHandled()
-        assertNull(viewModel.uiState.value.pendingAction)
-    }
-
-    @Test
     fun show_and_dismiss_logout_confirmation_without_logging_out() = runTest {
         assertFalse(viewModel.uiState.value.showLogoutConfirmation)
 
