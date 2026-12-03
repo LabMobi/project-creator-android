@@ -33,6 +33,12 @@ class LoginViewModel @Inject constructor(handle: SavedStateHandle, private val l
 
     private var loginJob: Job? = null
 
+    init {
+        if (_state.value is State.Progress) {
+            _state.value = State.Default
+        }
+    }
+
     fun onLoginClicked(email: String, password: String) {
         _state.value = State.Progress
         loginJob?.cancel()

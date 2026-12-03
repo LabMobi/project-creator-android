@@ -103,4 +103,14 @@ class LoginViewModelTest {
 
         assertEquals(savedState, restoredViewModel.state.value)
     }
+
+    @Test
+    fun resets_restored_progress_state_to_default() {
+        val restoredViewModel = LoginViewModel(
+            SavedStateHandle(mapOf(LoginViewModel.STATE_VIEW_MODEL_STATE to LoginViewModel.State.Progress)),
+            useCase,
+        )
+
+        assertEquals(LoginViewModel.State.Default, restoredViewModel.state.value)
+    }
 }
