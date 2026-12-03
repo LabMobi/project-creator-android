@@ -30,11 +30,11 @@ Keep dependencies flowing inward (`:app` → `:app-domain`, `:app-infrastructure
 
 The app uses a **single Activity** (`mobi.lab.sample.MainActivity`) and **Jetpack Navigation 3** (`androidx.navigation3`) with no screen Fragments:
 
-- **`MainActivity`** (`AppCompatActivity`):
+- **`MainActivity`** (`ComponentActivity`):
   - Installs AndroidX SplashScreen (`installSplashScreen()`) and keeps it on screen via `setKeepOnScreenCondition` while `SplashViewModel.uiState` is `UiState.Loading`.
   - Collects `SplashViewModel.uiState` via `collectAsStateWithLifecycle()` and distinguishes a fresh session check (`isFreshAuthCheck == true`, acknowledged via `onFreshAuthCheckConsumed()`) from a configuration-change replay (`isFreshAuthCheck == false`), so process-death restoration reconciles any restored stack against fresh session validation while configuration changes preserve the active stack.
   - Calls `enableEdgeToEdge()` once at Activity startup; Compose `Scaffold` / `LabTopAppBar` handle system insets.
-  - Extends `AppCompatActivity` directly (no `BaseActivity` inheritance) so `supportFragmentManager` remains available for `DialogFragment` utilities.
+  - Extends `ComponentActivity` directly (no `BaseActivity` inheritance). Projects that need `AppCompatDelegate` per-app locale switching on API 28–32 can switch back to `AppCompatActivity`.
 - **Type-Safe Routes (`navigation/AppRoute.kt`)**:
   - Define destinations as `@Serializable` types implementing `NavKey` inside `sealed interface AppRoute : NavKey`.
   - Routes are protected by default (`requiresAuth = true`); explicitly override `override val requiresAuth: Boolean get() = false` on unauthenticated destinations (e.g., `AppRoute.Login`).
@@ -73,7 +73,12 @@ The app uses a **single Activity** (`mobi.lab.sample.MainActivity`) and **Jetpac
   - Never use stdlib `runCatching` or `catch (e: Throwable)` inside suspending code without rethrowing `CancellationException`. Use `suspendRunCatching` (`app-common/.../coroutines/CoroutinesExt.kt`), which always rethrows `CancellationException` and only wraps `Exception`.
   - Retrofit `suspend` endpoints automatically transform HTTP and network failures into `DomainException` via `ErrorCallAdapterFactory` + `MyErrorTransformer`, while leaving `CancellationException` and explicit `Response<T>` endpoints untouched.
   - Unhandled coroutine exceptions are routed to `CoroutineErrorHandler` (configured in `App.onCreate()`: logs via Timber, reports non-fatal to Crashlytics, and fails fast in debug builds/tests). `App.initLogPostHandler()` wraps `Thread.setDefaultUncaughtExceptionHandler` so fatal crashes on any coroutine thread pool also trigger Scrolls log posting in debug builds.
-- **Dialogs & EventBus**: The template currently retains `DialogFragment` (`ConfirmationDialogFragment`, `ProgressDialogFragment`), `DialogUtil` (`FragmentActivity` overloads via `LocalActivity.current as? FragmentActivity`), and `EventBus` (`common/eventbus/Bus.kt`) for compatibility with existing team patterns.
+- **Compose State-Driven Dialogs (`common/dialog/`)**:
+  - Use reusable Jetpack Compose dialogs styled via `AppTheme` / `LabTheme` (automatically supporting light and dark themes with `@Preview`s) instead of `DialogFragment` or an event bus:
+    - `ConfirmationDialog`: Compose `Dialog` styled with Material 3 `AlertDialogDefaults` and `LabTextButton` actions, supporting single-button alerts (e.g., login errors in `LoginScreen`) and two-button confirmations (e.g., logout confirmation in `MainScreen`).
+    - `ProgressDialog`: Compose `Dialog` hosting `LabIndeterminateCircularIndicator` and message text, non-dismissible by default (`DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)`).
+  - Drive dialog visibility and callbacks directly from ViewModel `StateFlow` state (e.g., `LoginViewModel.onErrorDismissed()`, `MainViewModel.showLogoutConfirmation` with `onLogoutConfirmed()` / `onLogoutDismissed()`) so dialogs stay in sync across configuration changes and process death.
+  - For complex, multi-step, or deep-linkable dialogs that require their own `ViewModel` on the navigation back stack, register Navigation 3's `DialogSceneStrategy` in `AppNavigation`.
 
 ## Compose UI Conventions
 

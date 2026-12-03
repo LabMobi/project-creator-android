@@ -1,5 +1,7 @@
 package mobi.lab.sample.main
 
+import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -14,7 +16,9 @@ import org.junit.Test
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
@@ -50,17 +54,41 @@ class MainViewModelTest {
     }
 
     @Test
-    fun restart_app_when_logout_is_successful() = runTest {
+    fun show_and_dismiss_logout_confirmation_without_logging_out() = runTest {
+        assertFalse(viewModel.uiState.value.showLogoutConfirmation)
+
+        viewModel.onLogoutClicked()
+        assertTrue(viewModel.uiState.value.showLogoutConfirmation)
+        assertNull(viewModel.uiState.value.pendingAction)
+
+        viewModel.onLogoutDismissed()
+        assertFalse(viewModel.uiState.value.showLogoutConfirmation)
+        assertNull(viewModel.uiState.value.pendingAction)
+        verify(useCase, never()).execute()
+    }
+
+    @Test
+    fun restart_app_when_logout_is_confirmed_and_successful() = runTest {
         whenever(useCase.execute()).thenReturn(Unit)
         viewModel.onLogoutClicked()
+        assertTrue(viewModel.uiState.value.showLogoutConfirmation)
+
+        viewModel.onLogoutConfirmed()
+        assertFalse(viewModel.uiState.value.showLogoutConfirmation)
+
         advanceUntilIdle()
         assertEquals(MainViewModel.Action.RestartApplication, viewModel.uiState.value.pendingAction)
     }
 
     @Test
-    fun restart_app_when_logout_fails() = runTest {
+    fun restart_app_when_logout_is_confirmed_and_fails() = runTest {
         whenever(useCase.execute()).thenAnswer { throw DomainException.unknown() }
         viewModel.onLogoutClicked()
+        assertTrue(viewModel.uiState.value.showLogoutConfirmation)
+
+        viewModel.onLogoutConfirmed()
+        assertFalse(viewModel.uiState.value.showLogoutConfirmation)
+
         advanceUntilIdle()
         assertEquals(MainViewModel.Action.RestartApplication, viewModel.uiState.value.pendingAction)
     }

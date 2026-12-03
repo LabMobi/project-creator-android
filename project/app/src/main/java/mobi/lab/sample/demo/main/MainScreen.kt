@@ -34,38 +34,54 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import mobi.lab.components.compose.theme.LabTheme
 import mobi.lab.components.compose.widget.button.LabButton
+import mobi.lab.components.compose.widget.button.LabOutlinedButton
 import mobi.lab.components.compose.widget.topappbar.LabTopAppBar
 import mobi.lab.sample.BuildConfig
 import mobi.lab.sample.R
+import mobi.lab.sample.common.dialog.ConfirmationDialog
 import mobi.lab.sample.common.ui.AppTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
+    showLogoutConfirmation: Boolean,
     onOpenPrototypeClicked: () -> Unit,
     onLogoutClicked: () -> Unit,
-    onDebugClicked: () -> Unit
+    onLogoutConfirmed: () -> Unit,
+    onLogoutDismissed: () -> Unit,
+    onDebugClicked: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
     AppTheme {
+        if (showLogoutConfirmation) {
+            ConfirmationDialog(
+                title = stringResource(R.string.dialog_logout_title),
+                message = stringResource(R.string.dialog_logout_message),
+                positiveButtonText = stringResource(R.string.title_log_out),
+                negativeButtonText = stringResource(R.string.button_cancel),
+                onConfirm = onLogoutConfirmed,
+                onDismiss = onLogoutDismissed,
+            )
+        }
+
         Scaffold(
             topBar = {
                 LabTopAppBar(
                     title = stringResource(R.string.demo_title_prototype),
                     actions = {
-                        IconButton(onClick = { showMenu = !showMenu }) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.menu_more_options),
-                                tint = LabTheme.colors.onSurface
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
-                            if (BuildConfig.DEBUG) {
+                        if (BuildConfig.DEBUG) {
+                            IconButton(onClick = { showMenu = !showMenu }) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = stringResource(R.string.menu_more_options),
+                                    tint = LabTheme.colors.onSurface
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showMenu,
+                                onDismissRequest = { showMenu = false }
+                            ) {
                                 DropdownMenuItem(
                                     text = {
                                         Text(
@@ -79,18 +95,6 @@ fun MainScreen(
                                     }
                                 )
                             }
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.title_log_out),
-                                        style = LabTheme.typography.bodyMedium
-                                    )
-                                },
-                                onClick = {
-                                    showMenu = false
-                                    onLogoutClicked()
-                                }
-                            )
                         }
                     }
                 )
@@ -138,6 +142,16 @@ fun MainScreen(
                         text = stringResource(R.string.demo_title_open_prototype),
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.size_16)))
+
+                    LabOutlinedButton(
+                        onClick = onLogoutClicked,
+                        text = stringResource(R.string.title_log_out),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.size_16)))
                 }
             }
         }
@@ -148,8 +162,11 @@ fun MainScreen(
 @Composable
 private fun PreviewMainScreen() {
     MainScreen(
+        showLogoutConfirmation = false,
         onOpenPrototypeClicked = {},
         onLogoutClicked = {},
-        onDebugClicked = {}
+        onLogoutConfirmed = {},
+        onLogoutDismissed = {},
+        onDebugClicked = {},
     )
 }

@@ -47,8 +47,11 @@ fun MainRoute(
     }
 
     MainScreen(
+        showLogoutConfirmation = uiState.showLogoutConfirmation,
         onOpenPrototypeClicked = viewModel::onOpenPrototypeClicked,
         onLogoutClicked = viewModel::onLogoutClicked,
+        onLogoutConfirmed = viewModel::onLogoutConfirmed,
+        onLogoutDismissed = viewModel::onLogoutDismissed,
         onDebugClicked = viewModel::onDebugClicked,
     )
 }

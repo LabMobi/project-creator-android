@@ -30,6 +30,15 @@ class MainViewModel @Inject constructor(private val logoutUseCase: LogoutUseCase
     }
 
     fun onLogoutClicked() {
+        _uiState.update { it.copy(showLogoutConfirmation = true) }
+    }
+
+    fun onLogoutDismissed() {
+        _uiState.update { it.copy(showLogoutConfirmation = false) }
+    }
+
+    fun onLogoutConfirmed() {
+        _uiState.update { it.copy(showLogoutConfirmation = false) }
         logoutJob?.cancel()
         logoutJob = launchSafe(
             onError = { error ->
@@ -46,7 +55,7 @@ class MainViewModel @Inject constructor(private val logoutUseCase: LogoutUseCase
         _uiState.update { it.copy(pendingAction = null) }
     }
 
-    data class UiState(val pendingAction: Action? = null)
+    data class UiState(val pendingAction: Action? = null, val showLogoutConfirmation: Boolean = false)
 
     sealed interface Action {
         data class OpenWebLink(val url: String) : Action
