@@ -2,6 +2,28 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). This project does not use semantic versioning.
 
+## 07.12.2026
+
+### Added
+
+- Added Gradle dependency caching (`~/.gradle/caches` and `~/.gradle/wrapper`) across all workflows in `project/codemagic.yaml`, `projectlib/codemagic.yaml`, and root `codemagic.yaml`.
+- Added dedicated multi-module unit test steps (`./gradlew testDebugUnitTest`) with Codemagic JUnit XML `test_report` publishing and cross-module report artifacts (`**/build/reports/**`, `**/build/test-results/**/*.xml`) across all workflows (including `merge-requests`).
+- Added `when: changeset` exclusions for Markdown-only (`**/*.md`) changes on automatic workflows in `project/codemagic.yaml` and `projectlib/codemagic.yaml`.
+- Documented CI build steps and the reminder to enable commented-out emulator / instrumentation test steps in `project/AGENTS.md`.
+
+### Changed
+
+- Enabled Gradle JVM heap (`org.gradle.jvmargs=-Xmx4096m ...`) and parallel multi-module builds (`org.gradle.parallel=true`) in `project/gradle.properties` and `projectlib/gradle.properties`.
+- Removed redundant `./gradlew clean` after `checkCode` in `project/codemagic.yaml` and passed `-x test` on the subsequent `buildAllDebug` / `buildAllRelease` / `buildAll` steps so `detekt`, `ktlint`, and unit tests are not executed twice while keeping Release + R8 verification on all workflows.
+- Modernized emulator/instrumentation test anchors (`$ANDROID_SDK_ROOT/emulator/emulator`, `adb emu kill`, `set +e` for logcat capture, `connectedDebugAndroidTest`) and kept them commented out in workflows until `androidTest` suites are added.
+- Updated Codemagic workflows to use `$CM_BUILD_DIR` / `$CM_BRANCH`, `main` branch release guard, `instance_type: linux_x2` (added to `projectlib/codemagic.yaml`), `max_build_duration: 60`, `push`-only triggers on `develop` workflows, and `cancel_previous_builds: true`.
+
+### Fixed
+
+- Fixed `project/app/build.gradle` `isRelease` task detection to match both unqualified (`buildAllRelease`) and qualified (`:app:buildAllRelease`) Gradle invocations.
+- Fixed `ci/run_lib_creator.sh` to enable `set -e` and write `local.properties` inside `p42lib/` rather than `$FCI_BUILD_DIR/`.
+- Fixed `ci/run_tests.sh` to disable `set -e` around `connectedDebugAndroidTest` so `emulator.log` is captured on test failures, and fixed the `p42lib/sample/build/outputs/androidTest-results` artifact path typo in root `codemagic.yaml`.
+
 ## 06.12.2026
 
 ### Added

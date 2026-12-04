@@ -1,25 +1,40 @@
-# Has separate flows for develop branch (automatic builds) and
-# Merge Request (automatic builds)
+# Separate workflows for develop branch (automatic builds) and
+# Merge Requests (automatic builds) verifying both generated app and library templates.
 definitions:
+  gradle-cache: &gradleCache
+    cache_paths:
+      - ~/.gradle/caches
+      - ~/.gradle/wrapper
+  generated-app-report-artifacts: &generatedAppReportArtifacts
+    - p42app/**/build/reports/**
+    - p42app/**/build/test-results/**/*.xml
+    - p42app/**/build/outputs/androidTest-results/**
+    - p42app/emulator.log
   generated-app-artifacts: &generatedAppArtifacts
-    - emulator.log
-    - p42app/app/build/reports
-    - p42app/app/build/outputs/androidTest-results
+    - p42app/**/build/reports/**
+    - p42app/**/build/test-results/**/*.xml
+    - p42app/**/build/outputs/androidTest-results/**
     - p42app/app/build/outputs/logs
     - p42app/app/build/outputs/**/*.apk
+    - p42app/app/build/outputs/**/*.aab
     - p42app/app/build/outputs/**/mapping.txt
+    - p42app/emulator.log
+  generated-lib-report-artifacts: &generatedLibReportArtifacts
+    - p42lib/**/build/reports/**
+    - p42lib/**/build/test-results/**/*.xml
+    - p42lib/**/build/outputs/androidTest-results/**
+    - p42lib/emulator.log
   generated-lib-artifacts: &generatedLibArtifacts
-    - emulator.log
-    - p42lib/sample/build/reports
-    - p42lib/sample/outputs/androidTest-results
+    - p42lib/**/build/reports/**
+    - p42lib/**/build/test-results/**/*.xml
+    - p42lib/**/build/outputs/androidTest-results/**
     - p42lib/sample/build/outputs/logs
     - p42lib/sample/build/outputs/**/*.apk
     - p42lib/sample/build/outputs/**/mapping.txt
-    - p42lib/p42lib/build/reports
-    - p42lib/p42lib/build/outputs/androidTest-results
     - p42lib/p42lib/build/outputs/logs
     - p42lib/p42lib/build/outputs/**/*.aar
     - p42lib/p42lib/build/outputs/**/mapping.txt
+    - p42lib/emulator.log
   debug-emails: &debugEmails
     - lauris.kruusamae@lab.mobi
     - harri.kirik@lab.mobi
@@ -44,57 +59,69 @@ definitions:
       script: |
         cd p42lib
         ./gradlew checkCode
-    # Build generated app
+    # Run generated app unit tests across all modules
+    - &stepGeneratedAppUnitTests
+      name: Run unit tests
+      script: |
+        cd p42app
+        ./gradlew testDebugUnitTest
+      test_report: p42app/**/build/test-results/**/*.xml
+    # Run generated lib unit tests across all modules
+    - &stepGeneratedLibUnitTests
+      name: Run unit tests
+      script: |
+        cd p42lib
+        ./gradlew testDebugUnitTest
+      test_report: p42lib/**/build/test-results/**/*.xml
+    # Build generated app (debug & release APKs + AAB with R8 + lint; tests already ran above)
     - &stepGeneratedAppBuild
       name: Build Android
       script: |
         cd p42app
-        ./gradlew buildAllRelease
-    # Build generated library and sample app
+        ./gradlew buildAllRelease -x test
+    # Build generated library and sample app (lint + AARs + APKs; tests already ran above)
     - &stepGeneratedLibBuild
       name: Build library and sample app
       script: |
         cd p42lib
-        ./gradlew buildAll
-    # Start emulator
+        ./gradlew buildAll -x test
+    # Optional emulator & instrumentation test steps (uncomment when androidTest suites are added)
     - &stepStartEmulator
       name: Launch emulator
       script: |
-        cd $ANDROID_HOME/tools
-        emulator -avd emulator &
+        $ANDROID_SDK_ROOT/emulator/emulator -avd emulator -no-window -no-audio -no-boot-anim &
         adb wait-for-device shell 'while [[ -z $(getprop sys.boot_completed) ]]; do sleep 1; done;'
-    # Stop emulator
+        adb shell input keyevent 82
     - &stepStopEmulator
       name: Stop emulator
-      script: |
-        cd $ANDROID_HOME/tools
-        adb emu kill
-    # Run generated app tests
+      script: adb emu kill
     - &stepGeneratedAppRunTests
       name: Test Android
       script: |
         cd p42app
         sh ../ci/run_tests.sh
-    # Run generated lib sample app tests
+      test_report: p42app/**/build/outputs/androidTest-results/**/*.xml
     - &stepGeneratedLibRunTests
       name: Test Android
       script: |
         cd p42lib
         sh ../ci/run_tests.sh
+      test_report: p42lib/**/build/outputs/androidTest-results/**/*.xml
 
 # Flows
 workflows:
   # Runs the project creator script and builds the debug and release versions of generated app
   develop-generated-app-builds:
     name: Dev generated app builds
+    max_build_duration: 60
     instance_type: linux_x2
     environment:
       java: 17
       ruby: 2.6.10
+    cache: *gradleCache
     triggering:
       events:
         - push
-        - pull_request
       branch_patterns:
         - pattern: 'develop'
           include: true
@@ -103,6 +130,7 @@ workflows:
     scripts:
       - *stepRunCreatorScriptApp
       - *stepGeneratedAppCheckCode
+      - *stepGeneratedAppUnitTests
       - *stepGeneratedAppBuild
     artifacts: *generatedAppArtifacts
     publishing:
@@ -111,14 +139,15 @@ workflows:
   # Runs the project creator script and builds the generated library and sample app
   develop-generated-lib-builds:
     name: Dev generated lib builds
+    max_build_duration: 60
     instance_type: linux_x2
     environment:
       java: 17
       ruby: 2.6.10
+    cache: *gradleCache
     triggering:
       events:
         - push
-        - pull_request
       branch_patterns:
         - pattern: 'develop'
           include: true
@@ -127,18 +156,21 @@ workflows:
     scripts:
       - *stepRunCreatorScriptLib
       - *stepGeneratedLibCheckCode
+      - *stepGeneratedLibUnitTests
       - *stepGeneratedLibBuild
     artifacts: *generatedLibArtifacts
     publishing:
       email:
         recipients: *debugEmails
-  # Runs the project creator script and builds the debug version of generated app
+  # Runs the project creator script and builds the generated app on MRs
   merge-requests-generated-app:
     name: Merge requests generated app
+    max_build_duration: 60
     instance_type: linux_x2
     environment:
       java: 17
       ruby: 2.6.10
+    cache: *gradleCache
     triggering:
       events:
         - pull_request
@@ -150,19 +182,23 @@ workflows:
     scripts:
       - *stepRunCreatorScriptApp
       - *stepGeneratedAppCheckCode
+      - *stepGeneratedAppUnitTests
       - *stepGeneratedAppBuild
+    artifacts: *generatedAppReportArtifacts
     publishing:
       email:
         recipients: *debugEmails
         notify:
           success: false
-  # Runs the project creator script and builds the generated library and sample app
+  # Runs the project creator script and builds the generated library and sample app on MRs
   merge-requests-generated-lib:
     name: Merge requests generated lib
+    max_build_duration: 60
     instance_type: linux_x2
     environment:
       java: 17
       ruby: 2.6.10
+    cache: *gradleCache
     triggering:
       events:
         - pull_request
@@ -174,7 +210,9 @@ workflows:
     scripts:
       - *stepRunCreatorScriptLib
       - *stepGeneratedLibCheckCode
+      - *stepGeneratedLibUnitTests
       - *stepGeneratedLibBuild
+    artifacts: *generatedLibReportArtifacts
     publishing:
       email:
         recipients: *debugEmails
