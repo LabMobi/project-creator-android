@@ -1,12 +1,12 @@
-#!/bin/bash
+#!/bin/sh
+set +e
 
-./gradlew connectedAndroidTest
+./gradlew connectedDebugAndroidTest
 result=$?
 adb logcat -d > emulator.log
-if [ $result -eq 0 ]
-then
-  echo "Tests executed successfully"
+if [ $result -eq 0 ]; then
+  echo "Instrumented tests executed successfully"
 else
-  echo "Tests failed"
-  exit 1
+  echo "Instrumented tests failed"
+  exit $result
 fi

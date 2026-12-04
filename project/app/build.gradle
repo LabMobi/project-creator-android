@@ -193,13 +193,13 @@ def GROUP_CI_BUILD_TASKS = "Build"
 
 tasks.register('buildAllDebug') {
     group = GROUP_CI_BUILD_TASKS
-    description = "Build the debug version"
+    description = "Build and verify debug and release APKs across all modules"
     dependsOn ":app-common:build", ":app-domain:build", ":app-infrastructure:build", "build"
 }
 
 tasks.register('buildAllRelease') {
     group = GROUP_CI_BUILD_TASKS
-    description = "Build the release version (APKs and AABs)"
+    description = "Build and verify release APKs and AABs across all modules"
     dependsOn "buildAllDebug", "bundleRelease"
 }
 
@@ -209,8 +209,10 @@ def initVersioning() {
     checkVersioningNumber(versionPatch, 99, "Patch")
     checkVersioningNumber(versionBuild, 9, "Build")
 
-    // Yes yes, I am cheating here.
-    project.ext.isRelease = project.gradle.startParameter.taskNames.contains("buildAllRelease")
+    // Match both unqualified ("buildAllRelease") and qualified (":app:buildAllRelease") invocations.
+    project.ext.isRelease = project.gradle.startParameter.taskNames.any {
+        it == "buildAllRelease" || it.endsWith(":buildAllRelease")
+    }
 
     String versionName
     int versionCode
