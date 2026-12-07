@@ -101,15 +101,18 @@ Run static analysis and tests when finishing changes (skip during rapid debuggin
   - If `checkCode` issues cannot be resolved within 2 iterations, stop retrying, finish remaining tasks, and report the unresolved linter errors to the user.
   - Note detekt rules in `config/detekt/detekt-config.yaml` (`BracesOnWhenStatements` requires consistent braces across all branches of a `when`, `BracesOnIfStatements` requires braces on multi-line `if`, `MaxLineLength = 150`).
   - **ktlint `standard:class-signature` hint**: If ktlint reports *"No whitespace expected between opening/last parenthesis"* or *"Single whitespace expected before parameter"* on a multi-line class constructor that fits within `MaxLineLength`, collapse the constructor parameters onto a single line.
-- **Unit tests (use `runTest`, `MainDispatcherRule`, and `TestDispatcherProvider` for coroutines):**
+- **Unit tests across all modules (use `runTest`, `MainDispatcherRule`, and `TestDispatcherProvider` for coroutines):**
   ```bash
-  ./gradlew :app-common:testDebugUnitTest :app-domain:testDebugUnitTest :app-infrastructure:testDebugUnitTest :app:testDebugUnitTest
+  ./gradlew testDebugUnitTest
   ```
-- **Debug & release verification:**
+- **Debug & release verification (builds debug + release APKs with R8, plus AAB for `buildAllRelease`):**
   ```bash
   ./gradlew :app:buildAllDebug
   ./gradlew :app:buildAllRelease
   ```
+- **CI (`codemagic.yaml`) & Instrumentation Tests**:
+  - `codemagic.yaml` caches `~/.gradle/caches` and `~/.gradle/wrapper`, runs `./gradlew checkCode`, `./gradlew testDebugUnitTest` (publishing JUnit XML results across all modules), and `./gradlew buildAllDebug -x test` / `./gradlew buildAllRelease -x test` (including R8), and skips Markdown-only (`**/*.md`) changes on automatic workflows.
+  - **When adding instrumentation tests (`src/androidTest`)**: Uncomment `*stepStartEmulator`, `*stepRunInstrumentedTests`, and `*stepStopEmulator` in the relevant workflows in `codemagic.yaml` so instrumented tests run automatically on Codemagic Linux emulators.
 - **Windows Gradle hint**: If `.\gradlew checkCode` or `.\gradlew test` fails with `AndroidLocationsException` (when both `ANDROID_PREFS_ROOT` and `ANDROID_USER_HOME` are set), unset `ANDROID_PREFS_ROOT` for the session (`$env:ANDROID_PREFS_ROOT = $null; .\gradlew checkCode`).
 - **Git commands without pager hangs**: Always pass `--no-pager` (e.g., `git --no-pager diff`, `git --no-pager log -n 5`) or set `GIT_PAGER=cat` in non-interactive sessions so Git never hangs waiting for pager input.
 - **File encoding (UTF-8 without BOM)**: Always write files as UTF-8 without BOM. Prefer built-in file editing tools over raw PowerShell redirects (`>`, `Set-Content`, `Out-File`), since BOM bytes at the start of a `.kt` file can break Kotlin/Detekt annotation parsing on Windows.
